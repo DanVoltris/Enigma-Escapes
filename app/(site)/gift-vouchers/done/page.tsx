@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { emailConfigured } from "@/lib/email";
 import { formatMoney } from "@/lib/format";
 import { retrieveCheckoutSession, stripeConfigured } from "@/lib/stripe";
 import { fulfilVoucherSession, NotAVoucherPayment } from "@/lib/voucher-shop";
@@ -9,6 +11,12 @@ export const dynamic = "force-dynamic";
 // mints the voucher first; this page issues it too, and the unique index on the
 // session id means only one of them ever wins. That way the customer still sees
 // their code even if the webhook is slow or misconfigured.
+async function siteOrigin(): Promise<string | null> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  return host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : null;
+}
+
 export default async function VoucherDonePage({
   searchParams,
 }: {
@@ -38,6 +46,7 @@ export default async function VoucherDonePage({
           buyerEmail: meta.buyerEmail || "",
           recipientEmail: meta.recipientEmail || null,
           message: meta.message || null,
+          siteUrl: await siteOrigin(),
         });
       }
     } catch (err) {
@@ -66,8 +75,9 @@ export default async function VoucherDonePage({
     <div className="gv-done">
       <h1 className="page-title">Gift voucher ready</h1>
       <p>
-        Payment received. Here&apos;s the code — keep it somewhere safe and pass it on to whoever it&apos;s for.
-        We&apos;ve got a copy on file, so we can look it up if it goes missing.
+        {emailConfigured()
+          ? "Payment received. Here's the code — we've emailed it to you as well, and to whoever it's for if you gave us their email. We've got a copy on file, so we can look it up if it goes missing."
+          : "Payment received. Here's the code — keep it somewhere safe and pass it on to whoever it's for. We've got a copy on file, so we can look it up if it goes missing."}
       </p>
       <div className="gv-code">{code}</div>
       <p className="gv-worth">Worth {formatMoney(amountCents)} towards any escape room.</p>

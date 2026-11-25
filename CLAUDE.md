@@ -123,6 +123,14 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   (`kind: purchased`) or handed out by staff (`kind: comp`). The public shop at
   `/gift-vouchers` only offers products switched on in the catalogue, and the purchase
   API re-checks that server-side. A voucher with no balance left is forced inactive.
+- Emailing a voucher (`lib/voucher-email.ts`): the code goes to the buyer, and to the person it's
+  for when the buyer gave their email, as soon as the voucher is issued — sent only by whichever of
+  the Stripe webhook or the return page actually created it (`fulfilVoucherSession`), so once. Before
+  this the return page was the only place a buyer saw their code. Staff can send it again from the
+  voucher's page ("Email the code"). Needs Resend (`RESEND_API_KEY`, `EMAIL_FROM`); without it the
+  voucher is still issued and the page shows the code as before. `npm run test:voucher`.
+  Migration 0023: Enigma's `gift_vouchers.stripe_session_id` unique index was partial, which ON
+  CONFLICT can't use, so every online voucher there failed after Stripe had charged (fixed 2026-11-25).
 - Spending a voucher: the single code box at checkout takes promo codes and gift vouchers
   alike (`GET /api/promo` looks in `promo_codes`, then `gift_vouchers`), and one of each can
   be used on the same booking — the promo percentage comes off first, then the voucher pays
