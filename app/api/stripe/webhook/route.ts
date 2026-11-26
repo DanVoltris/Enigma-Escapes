@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
           buyerEmail: meta.buyerEmail ?? "",
           recipientEmail: meta.recipientEmail || null,
           message: meta.message || null,
+          siteUrl: req.nextUrl.origin,
         });
         await logActivity("Gift voucher purchased", `${code} — paid via Stripe`);
       } catch (err) {

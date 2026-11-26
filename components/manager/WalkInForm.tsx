@@ -59,6 +59,67 @@ type Session = {
   timeCustom?: boolean;
 };
 
+// "today · 7:00 pm", "Fri 27 Nov 2026 · 7:00 pm", or the dates when rooms differ.
+function buttonWhen(sessions: Session[], today: string): string {
+  const dates = [...new Set(sessions.map((x) => x.date))].sort();
+  const label = (d: string) => (d === today ? `TODAY (${formatDateLong(d)})` : formatDateLong(d));
+  if (dates.length !== 1) return dates.map(label).join(" + ");
+  const times = [...new Set(sessions.map((x) => x.time).filter(Boolean))];
+  return times.length === 1 ? `${label(dates[0])} · ${formatTime(times[0])}` : label(dates[0]);
+}
+
+// The form as it's being filled in, kept on this device (localStorage) until
+// the booking is saved. Two hours is long enough for a phone call and short
+// enough that tomorrow's shift doesn't open on yesterday's half-finished one.
+const DRAFT_KEY = "voltris-walkin-draft";
+const DRAFT_TTL_MS = 2 * 60 * 60 * 1000;
+type Draft = {
+  sessions: Session[];
+  pickedDates: Record<number, string>;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  corporate: boolean;
+  leadIn: string;
+  paymentOption: "full" | "none";
+};
+function isBlank(d: Draft): boolean {
+  return (
+    !d.firstName && !d.lastName && !d.email && !d.phone && Object.keys(d.pickedDates).length === 0 && !d.corporate
+  );
+}
+function readDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const { at, draft } = JSON.parse(raw) as { at: number; draft: Draft };
+    if (!draft || !Array.isArray(draft.sessions) || draft.sessions.length === 0) return null;
+    if (Date.now() - at > DRAFT_TTL_MS || isBlank(draft)) {
+      localStorage.removeItem(DRAFT_KEY);
+      return null;
+    }
+    return draft;
+  } catch {
+    return null;
+  }
+}
+function writeDraft(draft: Draft): void {
+  try {
+    if (isBlank(draft)) localStorage.removeItem(DRAFT_KEY);
+    else localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), draft }));
+  } catch {
+    // Private browsing or storage full: the form still works, it just won't survive a reload.
+  }
+}
+function clearDraft(): void {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+}
+
 // Sessions left on a day that has passed move to the new today; the time is
 // cleared with them because the new day runs a different schedule. Exported so
 // the rollover can be checked without waiting for midnight.
@@ -127,6 +188,16 @@ export default function WalkInForm({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [rolledOver, setRolledOver] = useState(false);
+  // A booking for today asks once before it's made — a future date that had
+  // somehow fallen back to today was being saved without anyone noticing.
+  const [askToday, setAskToday] = useState(false);
+  const todayConfirmed = useRef(false);
+  // The form is kept on this device while it's filled in, so a reload (an iPad
+  // tab put to sleep and woken) brings it back instead of a blank form on today.
+  const [restored, setRestored] = useState(false);
+  // Saving starts only after the kept copy (if any) has been read back —
+  // otherwise the blank first render overwrote it before it could be restored.
+  const [draftReady, setDraftReady] = useState(false);
   // A corporate event: one fee for the booking, the rooms at their usual price,
   // and the group arriving early for team building somewhere other than a room.
   const [corporate, setCorporate] = useState(false);
@@ -223,6 +294,56 @@ export default function WalkInForm({
     }, 60_000);
     return () => clearInterval(tick);
   }, []);
+
+  // Bring back a form that was being filled in on this device. Run after the
+  // first render so the server-rendered page and the browser agree.
+  useEffect(() => {
+    const draft = readDraft();
+    if (draft) {
+      const now = todayISO();
+      const rolled = rollForward(draft.sessions, now);
+      setSessions(rolled);
+      nextKey.current = Math.max(nextKey.current, ...rolled.map((x) => x.key + 1));
+      pickedDates.current = draft.pickedDates ?? {};
+      setFirstName(draft.firstName);
+      setLastName(draft.lastName);
+      setEmail(draft.email);
+      setPhone(draft.phone);
+      setCorporate(draft.corporate);
+      setLeadIn(draft.leadIn);
+      setPaymentOption(draft.paymentOption);
+      setRestored(true);
+      if (rolled.some((x, i) => x.date !== draft.sessions[i]?.date)) setRolledOver(true);
+    }
+    setDraftReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    writeDraft({
+      sessions,
+      pickedDates: pickedDates.current,
+      firstName,
+      lastName,
+      email,
+      phone,
+      corporate,
+      leadIn,
+      paymentOption,
+    });
+  }, [draftReady, sessions, firstName, lastName, email, phone, corporate, leadIn, paymentOption]);
+
+  // A changed date needs confirming again if it lands on today.
+  const datesKey = sessions.map((x) => x.date).join(",");
+  useEffect(() => {
+    todayConfirmed.current = false;
+    setAskToday(false);
+  }, [datesKey]);
+
+  function startOver() {
+    clearDraft();
+    window.location.reload();
+  }
 
   // Every date in play gets its room list fetched once and kept. Stale
   // responses are ignored, so stepping through dates can't leave one day's
@@ -473,6 +594,13 @@ export default function WalkInForm({
       );
     }
 
+    // Booking for today? Ask, once. Today is the date a booking falls back to
+    // when something goes wrong, so it's the one worth a second look.
+    if (sessions.some((x) => x.date === today) && !todayConfirmed.current) {
+      setAskToday(true);
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch("/api/manager/bookings", {
@@ -497,6 +625,7 @@ export default function WalkInForm({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not save the booking.");
+      clearDraft();
       router.push(`/manager/bookings/${data.id}`);
       router.refresh();
     } catch (err) {
@@ -506,8 +635,16 @@ export default function WalkInForm({
   }
 
   return (
-    <form className="form-card mgr-form" onSubmit={submit} noValidate>
+    <form className="form-card mgr-form walkin-form-top" onSubmit={submit} noValidate>
       {error && <div className="error-banner">{error}</div>}
+      {restored && (
+        <div className="walkin-restored">
+          <span>We kept the booking you were filling in on this device. Check the date before saving.</span>
+          <button type="button" className="mgr-linklike" onClick={startOver}>
+            Start over
+          </button>
+        </div>
+      )}
       {rolledOver && (
         <div className="card-sub" style={{ color: "var(--danger)" }}>
           It&apos;s past midnight — this booking has been moved to {formatDateLong(today)}. Check the
@@ -594,6 +731,51 @@ export default function WalkInForm({
             )}
             <div className="field-row">
               <div className="field">
+                <label>Date</label>
+                <DatePicker
+                  value={x.date}
+                  min={today}
+                  max={addDaysISO(today, STAFF_BOOKING_WINDOW_DAYS)}
+                  onChange={(v) => changeDate(x.key, v)}
+                />
+              </div>
+              <div className="field">
+                <label>Guests</label>
+                <div className="stepper">
+                  <button
+                    type="button"
+                    onClick={() => update(x.key, { quantity: Math.max(WALK_IN_MIN, x.quantity - 1) })}
+                    disabled={x.quantity <= WALK_IN_MIN}
+                    aria-label={`Fewer guests in room ${i + 1}`}
+                  >
+                    −
+                  </button>
+                  <span className="value">{x.quantity}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update(x.key, {
+                        quantity: Math.min(exp ? publishedMax(exp) + STAFF_OVER_LIMIT : x.quantity, x.quantity + 1),
+                      })
+                    }
+                    disabled={!!exp && x.quantity >= publishedMax(exp) + STAFF_OVER_LIMIT}
+                    aria-label={`More guests in room ${i + 1}`}
+                  >
+                    +
+                  </button>
+                </div>
+                {!!exp && x.quantity > publishedMax(exp) && (
+                  <p className="field-hint field-warn">
+                    Over {exp.name}&apos;s limit of {publishedMax(exp)} — the website wouldn&apos;t sell this.
+                  </p>
+                )}
+                {chargedFor(x.quantity) > x.quantity && (
+                  <p className="field-hint">Charged for {chargedFor(x.quantity)} — the smallest party we bill.</p>
+                )}
+              </div>
+            </div>
+            <div className="field-row">
+              <div className="field">
                 <label>Experience</label>
                 <SingleSelect
                   ariaLabel={`Experience for room ${i + 1}`}
@@ -658,51 +840,6 @@ export default function WalkInForm({
                       { value: CUSTOM, label: "Custom time…" },
                     ]}
                   />
-                )}
-              </div>
-            </div>
-            <div className="field-row">
-              <div className="field">
-                <label>Date</label>
-                <DatePicker
-                  value={x.date}
-                  min={today}
-                  max={addDaysISO(today, STAFF_BOOKING_WINDOW_DAYS)}
-                  onChange={(v) => changeDate(x.key, v)}
-                />
-              </div>
-              <div className="field">
-                <label>Guests</label>
-                <div className="stepper">
-                  <button
-                    type="button"
-                    onClick={() => update(x.key, { quantity: Math.max(WALK_IN_MIN, x.quantity - 1) })}
-                    disabled={x.quantity <= WALK_IN_MIN}
-                    aria-label={`Fewer guests in room ${i + 1}`}
-                  >
-                    −
-                  </button>
-                  <span className="value">{x.quantity}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      update(x.key, {
-                        quantity: Math.min(exp ? publishedMax(exp) + STAFF_OVER_LIMIT : x.quantity, x.quantity + 1),
-                      })
-                    }
-                    disabled={!!exp && x.quantity >= publishedMax(exp) + STAFF_OVER_LIMIT}
-                    aria-label={`More guests in room ${i + 1}`}
-                  >
-                    +
-                  </button>
-                </div>
-                {!!exp && x.quantity > publishedMax(exp) && (
-                  <p className="field-hint field-warn">
-                    Over {exp.name}&apos;s limit of {publishedMax(exp)} — the website wouldn&apos;t sell this.
-                  </p>
-                )}
-                {chargedFor(x.quantity) > x.quantity && (
-                  <p className="field-hint">Charged for {chargedFor(x.quantity)} — the smallest party we bill.</p>
                 )}
               </div>
             </div>
@@ -818,6 +955,36 @@ export default function WalkInForm({
         </label>
       </div>
 
+      {askToday && (
+        <div className="walkin-today-confirm" role="alertdialog" aria-live="assertive">
+          <p>
+            <strong>This booking is for TODAY, {formatDateLong(today)}.</strong> Is that right?
+          </p>
+          <div className="vch-save" style={{ margin: 0 }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={(e) => {
+                todayConfirmed.current = true;
+                setAskToday(false);
+                e.currentTarget.form?.requestSubmit();
+              }}
+            >
+              Yes, book for today
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => {
+                setAskToday(false);
+                document.querySelector(".walkin-form-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            >
+              No — change the date
+            </button>
+          </div>
+        </div>
+      )}
       <div className="form-actions" style={{ justifyContent: "space-between", alignItems: "center" }}>
         <span className="panel-subtotal">
           {corporate && (
@@ -858,7 +1025,7 @@ export default function WalkInForm({
           </span>
         </span>
         <button type="submit" className="btn" disabled={saving}>
-          {saving ? "Saving…" : "Create booking"}
+          {saving ? "Saving…" : `Create booking for ${buttonWhen(sessions, today)}`}
         </button>
       </div>
     </form>

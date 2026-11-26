@@ -5530,3 +5530,16 @@ textarea:focus {
   .promo-choice-label { min-width: 0; flex-basis: 100%; }
   .promo-choice-extra, .promo-choice-indent { padding-left: 0; }
 }
+
+/* Book now: "we kept your form" and "this booking is for today?" */
+.walkin-restored {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 14px;
+  background: var(--accent-tint, #eef8fe); border: 1px solid var(--accent);
+  font-size: 14px;
+}
+.walkin-today-confirm {
+  padding: 14px 16px; margin: 10px 0 14px;
+  border: 2px solid var(--danger, #c0392b); background: #fff6f5;
+}
+.walkin-today-confirm p { margin: 0 0 10px; font-size: 16px; }

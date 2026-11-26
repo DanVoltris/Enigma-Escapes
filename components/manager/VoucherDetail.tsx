@@ -49,6 +49,31 @@ export default function VoucherDetail({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Email the code again
+  const [eBusy, setEBusy] = useState(false);
+  const [eMsg, setEMsg] = useState<string | null>(null);
+  const [eError, setEError] = useState<string | null>(null);
+
+  async function emailCode() {
+    setEBusy(true);
+    setEMsg(null);
+    setEError(null);
+    try {
+      const res = await fetch(`/api/manager/vouchers/${encodeURIComponent(v.code)}/email`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't send the email.");
+      const failed = (data.failed ?? []) as { to: string; error: string }[];
+      setEMsg(
+        `Sent to ${(data.sent as string[]).join(" and ")}.` +
+          (failed.length ? ` Not sent to ${failed.map((f) => `${f.to} (${f.error})`).join(", ")}.` : "")
+      );
+    } catch (err) {
+      setEError(err instanceof Error ? err.message : "Couldn't send the email.");
+    } finally {
+      setEBusy(false);
+    }
+  }
+
   // Redeem panel
   const [rAmount, setRAmount] = useState("");
   const [rDate, setRDate] = useState("");
@@ -459,6 +484,23 @@ export default function VoucherDetail({
         {saved && <span className="mgr-pill on">Saved</span>}
         {error && <span className="field-error">{error}</span>}
       </div>
+
+      {v.email && (
+        <div className="mgr-card">
+          <h2>Email the code</h2>
+          <p className="card-sub">
+            Sends the code and what&apos;s left on it to {v.email}, and to the person it&apos;s for if the buyer gave
+            their email. Vouchers bought online are emailed automatically; use this if theirs went missing.
+          </p>
+          <div className="vch-save">
+            <button type="button" className="btn" onClick={emailCode} disabled={eBusy}>
+              {eBusy ? "Sending…" : "Email the code"}
+            </button>
+            {eMsg && <span className="mgr-pill on">{eMsg}</span>}
+            {eError && <span className="field-error">{eError}</span>}
+          </div>
+        </div>
+      )}
 
       <div className="mgr-card">
         <h2>Redeem</h2>

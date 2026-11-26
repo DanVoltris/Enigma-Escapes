@@ -123,6 +123,14 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   (`kind: purchased`) or handed out by staff (`kind: comp`). The public shop at
   `/gift-vouchers` only offers products switched on in the catalogue, and the purchase
   API re-checks that server-side. A voucher with no balance left is forced inactive.
+- Emailing a voucher (`lib/voucher-email.ts`): the code goes to the buyer, and to the person it's
+  for when the buyer gave their email, as soon as the voucher is issued — sent only by whichever of
+  the Stripe webhook or the return page actually created it (`fulfilVoucherSession`), so once. Before
+  this the return page was the only place a buyer saw their code. Staff can send it again from the
+  voucher's page ("Email the code"). Needs Resend (`RESEND_API_KEY`, `EMAIL_FROM`); without it the
+  voucher is still issued and the page shows the code as before. `npm run test:voucher`.
+  Migration 0023: Enigma's `gift_vouchers.stripe_session_id` unique index was partial, which ON
+  CONFLICT can't use, so every online voucher there failed after Stripe had charged (fixed 2026-11-25).
 - Spending a voucher: the single code box at checkout takes promo codes and gift vouchers
   alike (`GET /api/promo` looks in `promo_codes`, then `gift_vouchers`), and one of each can
   be used on the same booking — the promo percentage comes off first, then the voucher pays
@@ -203,6 +211,12 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   head. `staffPriceFromCents` keeps the room's price for "was $30.01" and "Back to".
   Refused while a promo or reward code is on the booking (it would come off the $25 too).
   Tax-exclusive rounding can land 10+ people a cent over ($250.01), as any price does.
+- Book now (`components/manager/WalkInForm.tsx`) guards the date: each room row starts with its
+  date, the button names it ("Create booking for Fri, Nov 27 · 7:00 pm"), a booking for today asks
+  "This booking is for TODAY — is that right?" once, and the form is kept on the device
+  (localStorage, two hours, cleared on save) so a reloaded iPad tab comes back as it was rather than
+  blank on today. Desk staff reported bookings landing on today instead of the picked date
+  (2026-11-26); the cause wasn't pinned down, and the old drift check couldn't see a reload.
 - Room limits are the website's, not the desk's: staff may book or resize a party up to
   `STAFF_OVER_LIMIT` (4) over a room's published maximum (`lib/capacity.ts`), after a
   confirmation that names the limit. Eleven in a room sold for ten is a squeeze, not a mistake,

@@ -3,6 +3,8 @@
 // voucher, and it must never trust an amount that came from the browser.
 import { randomInt } from "crypto";
 import { rest, restError } from "./supabase";
+import { logActivity } from "./db";
+import { emailVoucher } from "./voucher-email";
 import { listExperiences } from "./experiences";
 import { activeTaxPercent } from "./taxes";
 import { getPricingMode } from "./pricing-settings";
@@ -66,6 +68,9 @@ export async function fulfilVoucherSession(session: {
   buyerEmail: string;
   recipientEmail: string | null;
   message: string | null;
+  // The booking site's address, for the link in the email. The email is sent
+  // only by the call that actually issues the voucher, so it goes out once.
+  siteUrl?: string | null;
 }): Promise<string> {
   if (session.kind !== "voucher") throw new NotAVoucherPayment();
   const existing = await rest(
@@ -103,7 +108,17 @@ export async function fulfilVoucherSession(session: {
   );
   if (!after.ok) throw await restError(after, "Confirming that gift voucher");
   const rows = (await after.json()) as { code: string }[];
-  return rows[0]?.code ?? code;
+  const issued = rows[0]?.code ?? code;
+  // Ours won the race: this call issued the voucher, so this call emails it.
+  // The other caller found it already there (above) and returned early.
+  if (issued === code) {
+    const sent = await emailVoucher(issued, { siteUrl: session.siteUrl ?? null });
+    const summary = sent
+      .map((r) => (r.ok ? `emailed to ${r.to}` : `email not sent${r.to ? ` to ${r.to}` : ""}: ${r.error}`))
+      .join("; ");
+    await logActivity("Gift voucher emailed", `${issued} — ${summary}`).catch(() => {});
+  }
+  return issued;
 }
 
 // A staff-issued giveaway code. Same dollar balance as a purchased voucher,
