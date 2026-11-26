@@ -211,6 +211,12 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   head. `staffPriceFromCents` keeps the room's price for "was $30.01" and "Back to".
   Refused while a promo or reward code is on the booking (it would come off the $25 too).
   Tax-exclusive rounding can land 10+ people a cent over ($250.01), as any price does.
+- Book now (`components/manager/WalkInForm.tsx`) guards the date: each room row starts with its
+  date, the button names it ("Create booking for Fri, Nov 27 · 7:00 pm"), a booking for today asks
+  "This booking is for TODAY — is that right?" once, and the form is kept on the device
+  (localStorage, two hours, cleared on save) so a reloaded iPad tab comes back as it was rather than
+  blank on today. Desk staff reported bookings landing on today instead of the picked date
+  (2026-11-26); the cause wasn't pinned down, and the old drift check couldn't see a reload.
 - Room limits are the website's, not the desk's: staff may book or resize a party up to
   `STAFF_OVER_LIMIT` (4) over a room's published maximum (`lib/capacity.ts`), after a
   confirmation that names the limit. Eleven in a room sold for ten is a squeeze, not a mistake,
