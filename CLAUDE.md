@@ -217,6 +217,11 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   (localStorage, two hours, cleared on save) so a reloaded iPad tab comes back as it was rather than
   blank on today. Desk staff reported bookings landing on today instead of the picked date
   (2026-11-26); the cause wasn't pinned down, and the old drift check couldn't see a reload.
+- The Calendar on a phone (<= 640px, `PhoneGrid` in `components/manager/CalendarView.tsx`, `.cal-phone`
+  in globals.css): one location at a time, picked with buttons and remembered on the phone
+  (localStorage), only the times that location runs, time column and room names pinned, any session
+  tappable (the panel rises from the bottom, with "Book now" when there's room). The portal header folds
+  into a Menu button. iPad and desktop render the full table as before (`.cal-desktop-only`).
 - Room limits are the website's, not the desk's: staff may book or resize a party up to
   `STAFF_OVER_LIMIT` (4) over a room's published maximum (`lib/capacity.ts`), after a
   confirmation that names the limit. Eleven in a room sold for ten is a squeeze, not a mistake,

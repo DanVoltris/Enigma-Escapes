@@ -142,7 +142,9 @@ export default async function ManagerCalendar({
           <strong style={{ fontSize: 18 }}>
             {isToday ? `Today — ${formatDateLong(date)}` : formatDateLong(date)}
           </strong>
-          <CalendarFilterBar experiences={allExperiences.map((e) => ({ id: e.id, name: e.name, location: e.location }))} />
+          <span className="cal-desktop-only">
+            <CalendarFilterBar experiences={allExperiences.map((e) => ({ id: e.id, name: e.name, location: e.location }))} />
+          </span>
         </div>
         <div className="cal-daynav">
           <Link href={href({ date: addDaysISO(date, -1) })} className="btn btn-outline" title="Previous day">

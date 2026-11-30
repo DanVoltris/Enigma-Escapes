@@ -5543,3 +5543,72 @@ textarea:focus {
   border: 2px solid var(--danger, #c0392b); background: #fff6f5;
 }
 .walkin-today-confirm p { margin: 0 0 10px; font-size: 16px; }
+
+/* ---------- Calendar on phones (<= 640px) ----------
+   One location at a time, only the times it runs, time column and room names
+   pinned while scrolling. iPad and desktop keep the full table. */
+.cal-phone { display: none; }
+.mgr-phone-menu { display: none; }
+@media (max-width: 640px) {
+  .cal-desktop-only { display: none !important; }
+  .cal-phone { display: block; margin-top: 4px; }
+  .cal-phone-locs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .cal-phone-loc {
+    min-height: 44px; padding: 4px 2px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.1;
+    border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer;
+  }
+  .cal-phone-loc.on { background: var(--btn-bg, var(--accent)); border-color: var(--btn-bg, var(--accent)); color: var(--btn-fg, #16212b); font-weight: 700; }
+  .cal-phone-scroll { max-height: 70vh; overflow: auto; border: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
+  .cal-phone-grid { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; }
+  .cal-phone-grid th, .cal-phone-grid td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0; }
+  .cal-phone-grid thead th {
+    position: sticky; top: 0; z-index: 2; background: #f5f7f9; padding: 8px 4px;
+    font-size: 12px; font-weight: 700; line-height: 1.2; text-align: center; min-width: 76px;
+  }
+  .cal-phone-grid thead th:first-child { left: 0; z-index: 3; width: 60px; min-width: 60px; }
+  .cal-phone-grid tbody th {
+    position: sticky; left: 0; z-index: 1; background: #f5f7f9; width: 60px;
+    font-size: 12px; font-weight: 600; white-space: nowrap; text-align: center;
+  }
+  .pcell {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    width: 100%; min-height: 52px; border: 0; padding: 4px 2px; background: #fff;
+    font: inherit; color: var(--text); cursor: pointer;
+  }
+  .pcell.na { background: repeating-linear-gradient(135deg, #eef1f4 0 6px, #e3e8ec 6px 12px); cursor: default; }
+  .pcell.some { background: var(--slot-some); }
+  .pcell.full { background: var(--slot-full); }
+  .pcell.blocked { background: var(--slot-blocked); }
+  .pcell-count { font-size: 14px; font-weight: 700; }
+  .pcell-who { font-size: 11px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal-phone-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
+  .cal-phone-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* The session panel rises from the bottom, full width. */
+  .mgr-drawer { top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; max-width: none !important; max-height: 85vh; border-top: 3px solid var(--accent); }
+  .mgr-drawer-book { display: block; text-align: center; margin: 12px 0 4px; }
+
+  /* Portal header: one slim bar with a Menu button. */
+  .mgr-whoami { display: none !important; }
+  .mgr-phone-menu { display: block; position: relative; }
+  .mgr-phone-menu > summary {
+    list-style: none; cursor: pointer; min-height: 44px; padding: 0 14px; display: flex; align-items: center;
+    border: 1px solid var(--border); background: #fff; font-weight: 600;
+  }
+  .mgr-phone-menu > summary::-webkit-details-marker { display: none; }
+  .mgr-phone-menu-body {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px;
+    display: flex; flex-direction: column; gap: 12px; padding: 14px;
+    background: #fff; border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(22,33,43,0.12);
+  }
+  .mgr-phone-menu-body .who { display: flex; flex-direction: column; }
+  .mgr-phone-menu-body .sub { font-size: 13px; color: var(--text-secondary); }
+  .mgr-topbar-inner { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; }
+  .cal-phone-legend .chip { width: 14px; height: 14px; border: 1px solid var(--border); display: inline-block; }
+  .cal-phone-legend .chip-na { background: repeating-linear-gradient(135deg, #eef1f4 0 4px, #e3e8ec 4px 8px); }
+  /* ‹ Day  [date]  Day › on one line. */
+  .cal-daynav { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; width: 100%; }
+  .cal-daynav > * { min-width: 0; }
+  .cal-daynav .btn { padding-left: 12px; padding-right: 12px; }
+}
+@media (min-width: 641px) { .mgr-drawer-book { display: inline-block; margin: 12px 0 4px; } }

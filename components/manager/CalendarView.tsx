@@ -81,8 +81,18 @@ export default function CalendarView({
     <>
       {view === "calendar" ? (
         <>
-          <p className="mgr-page-sub">Who&apos;s booked into each session. Click a session with guests to see its bookings.</p>
-          <div className="mgr-cal-wrap">
+          <p className="mgr-page-sub cal-desktop-only">
+            Who&apos;s booked into each session. Click a session with guests to see its bookings.
+          </p>
+          <PhoneGrid
+            experiences={experiences}
+            allTimes={allTimes}
+            countOf={countOf}
+            sessionsByKey={sessionsByKey}
+            blocked={blocked}
+            onSelect={setSelectedKey}
+          />
+          <div className="mgr-cal-wrap cal-desktop-only">
             {/* The grid lays out with fixed columns (see .mgr-cal in globals.css), so it
                 fills the window exactly instead of letting the longest room name push the
                 last column off the right edge. This floor is what it refuses to shrink
@@ -179,7 +189,7 @@ export default function CalendarView({
             </table>
           </div>
 
-          <div className="mgr-legend">
+          <div className="mgr-legend cal-desktop-only">
             <span>
               <span className="chip" style={{ background: "#fff" }} /> 0 booked
             </span>
@@ -220,6 +230,141 @@ export default function CalendarView({
         />
       )}
     </>
+  );
+}
+
+// The grid as a phone shows it (CSS swaps it in under 640px; iPad and desktop keep
+// the full table). Sixteen rooms in sixteen columns can't be read on an iPhone,
+// so a phone shows one location at a time, picked with buttons and remembered on
+// that phone, and drops the time rows none of that location's rooms run.
+const PHONE_LOCATION_KEY = "voltris-cal-location";
+
+function PhoneGrid({
+  experiences,
+  allTimes,
+  countOf,
+  sessionsByKey,
+  blocked,
+  onSelect,
+}: {
+  experiences: Experience[];
+  allTimes: string[];
+  countOf: (key: string) => number;
+  sessionsByKey: Record<string, SessionBooking[]>;
+  blocked: Set<string>;
+  onSelect: (key: string) => void;
+}) {
+  const locations = useMemo(() => {
+    const out: string[] = [];
+    for (const e of experiences) if (!out.includes(e.location)) out.push(e.location);
+    return out;
+  }, [experiences]);
+  const [location, setLocation] = useState<string>(locations[0] ?? "");
+
+  // The last location picked on this phone, once the page is in the browser.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PHONE_LOCATION_KEY);
+      if (saved && locations.includes(saved)) setLocation(saved);
+    } catch {
+      /* storage unavailable: start on the first location */
+    }
+  }, [locations]);
+
+  const pick = (loc: string) => {
+    setLocation(loc);
+    try {
+      localStorage.setItem(PHONE_LOCATION_KEY, loc);
+    } catch {
+      /* not remembered, still shown */
+    }
+  };
+
+  const current = locations.includes(location) ? location : (locations[0] ?? "");
+  const rooms = experiences.filter((e) => e.location === current);
+  // Only the times one of these rooms runs (or has someone booked into).
+  const rows = allTimes.filter((t) => rooms.some((e) => e.times.includes(t) || countOf(`${e.id}|${t}`) > 0));
+
+  return (
+    <div className="cal-phone">
+      {locations.length > 1 && (
+        <div className="cal-phone-locs" role="group" aria-label="Location">
+          {locations.map((loc) => (
+            <button
+              key={loc}
+              type="button"
+              className={`cal-phone-loc${loc === current ? " on" : ""}`}
+              aria-pressed={loc === current}
+              onClick={() => pick(loc)}
+            >
+              {loc}
+            </button>
+          ))}
+        </div>
+      )}
+      {rooms.length === 0 || rows.length === 0 ? (
+        <p className="mgr-empty">Nothing runs at {current || "this location"} on this day.</p>
+      ) : (
+        <div className="cal-phone-scroll">
+          <table className="cal-phone-grid">
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                {rooms.map((e) => (
+                  <th key={e.id} scope="col">
+                    {e.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((time) => (
+                <tr key={time}>
+                  <th scope="row">{formatTime(time)}</th>
+                  {rooms.map((e) => {
+                    const key = `${e.id}|${time}`;
+                    const count = countOf(key);
+                    if (!e.times.includes(time) && count === 0) {
+                      return (
+                        <td key={e.id}>
+                          <span className="pcell na" aria-label={`${e.name} doesn't run at ${formatTime(time)}`} />
+                        </td>
+                      );
+                    }
+                    const isBlocked = blocked.has(key);
+                    const cls = isBlocked ? " blocked" : count === 0 ? "" : count >= e.capacity ? " full" : " some";
+                    const here = sessionsByKey[key] ?? [];
+                    const who = here.length === 0 ? "" : here.length === 1 ? here[0].name : `${here[0].name} +${here.length - 1}`;
+                    return (
+                      <td key={e.id}>
+                        <button
+                          type="button"
+                          className={`pcell${cls}`}
+                          onClick={() => onSelect(key)}
+                          aria-label={`${e.name} at ${formatTime(time)}: ${
+                            isBlocked ? "blocked" : `${count} of ${e.capacity} booked`
+                          }`}
+                        >
+                          <span className="pcell-count">{isBlocked && count === 0 ? "Blocked" : `${count}/${e.capacity}`}</span>
+                          {who && <span className="pcell-who">{who}</span>}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="cal-phone-legend">
+        <span><span className="chip" style={{ background: "#fff" }} /> open</span>
+        <span><span className="chip" style={{ background: "var(--slot-some)" }} /> partly booked</span>
+        <span><span className="chip" style={{ background: "var(--slot-full)" }} /> full</span>
+        <span><span className="chip" style={{ background: "var(--slot-blocked)" }} /> blocked</span>
+        <span><span className="chip chip-na" /> not running</span>
+      </div>
+    </div>
   );
 }
 
@@ -425,6 +570,11 @@ function SessionPanel({
             ))
           )}
 
+          {exp && count < exp.capacity && (
+            <Link href="/manager/bookings/new" className="btn mgr-drawer-book">
+              Book now
+            </Link>
+          )}
           {exp && (
             <Link
               href={`/manager/bookings?date=${date}&q=${encodeURIComponent(exp.name)}`}
