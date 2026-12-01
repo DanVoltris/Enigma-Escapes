@@ -6287,60 +6287,39 @@ textarea:focus {
   cursor: default;
 }
 
-/* Laptop and up: two columns. The controls (title, view switch, location and
-   the month, always open) stay pinned on the left; the list fills the right,
-   rows running its full width. Phones and iPads in portrait
-   keep the single column above. */
-.bk-side-cal {
+/* Laptop and up: one wide column. Title, view switch and location share a
+   row; a two-week strip runs the full width with the Calendar button for dates
+   further out; the list gets the full width below. Phones see the strip's
+   first seven days. */
+.bk-strip .bk-day:nth-child(n + 8) {
   display: none;
 }
 @media (min-width: 1024px) {
   .bk {
     max-width: 1180px;
-    display: grid;
-    grid-template-columns: 340px minmax(0, 1fr);
-    column-gap: 48px;
-    align-items: start;
-  }
-  .bk-wide {
-    grid-column: 1 / -1;
   }
   .bk-top {
-    position: sticky;
-    top: 16px;
-    padding-top: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 14px 24px;
+    align-items: center;
   }
-  .bk-strip,
-  .bk-cal-btn {
-    display: none;
+  .bk-titlebar {
+    justify-content: flex-start;
+    gap: 20px;
   }
-  .bk-datebar {
-    min-height: 0;
+  .bk-title {
+    font-size: 30px;
   }
-  .bk-side-cal {
-    display: block;
-    background: var(--bk-fill-soft);
-    padding: 12px;
+  .bk-datebar,
+  .bk-strip {
+    grid-column: 1 / -1;
   }
-  .bk-side-cal .bk-month-day {
-    min-height: 40px;
-    background: #fff;
+  .bk-strip {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
   }
-  .bk-side-cal .bk-month-day.on {
-    background: var(--bk-ink);
-  }
-  .bk-side-cal .bk-month-day:disabled {
-    background: transparent;
-  }
-  .bk-side-cal .bk-month-nav button {
-    background: #fff;
-  }
-  .bk-main > .bk-slot:first-child,
-  .bk-main > .bk-room:first-child {
-    margin-top: 0;
-  }
-  .bk-slot-head {
-    padding-top: 0;
+  .bk-strip .bk-day:nth-child(n + 8) {
+    display: flex;
   }
   .bk-rows {
     gap: 4px;
