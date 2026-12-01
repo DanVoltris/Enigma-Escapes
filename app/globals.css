@@ -5612,3 +5612,46 @@ textarea:focus {
   .cal-daynav .btn { padding-left: 12px; padding-right: 12px; }
 }
 @media (min-width: 641px) { .mgr-drawer-book { display: inline-block; margin: 12px 0 4px; } }
+
+/* ---------- Calendar → List on phones ---------- */
+.cal-phone .cal-plist-summary { margin: 0 0 8px; font-size: 14px; color: var(--text-secondary); }
+@media (max-width: 640px) {
+  .cal-plist-filters { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .cal-plist-filter {
+    min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+  }
+  .cal-plist-filter.on { background: var(--text); border-color: var(--text); color: #fff; font-weight: 700; }
+  .cal-plist { border: 1px solid var(--border); max-height: 72vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .cal-plist-earlier {
+    width: 100%; min-height: 44px; border: 0; border-bottom: 1px solid var(--border); background: #f5f7f9;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--link, #0b5c8a); cursor: pointer;
+  }
+  .cal-plist-time {
+    position: sticky; top: 0; z-index: 1; margin: 0; display: flex; justify-content: space-between; align-items: baseline;
+    padding: 8px 14px; background: #eef1f4; border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 700;
+  }
+  .cal-plist-time .note { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+  .cal-plist-now { display: flex; align-items: center; gap: 8px; padding: 6px 14px; }
+  .cal-plist-now span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--danger, #b3261e); }
+  .cal-plist-now::after { content: ""; flex-grow: 1; height: 2px; background: var(--danger, #b3261e); }
+  .cal-plist-row {
+    width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+    border: 0; border-bottom: 1px solid var(--border); background: #fff; color: var(--text);
+    font: inherit; text-align: left; cursor: pointer;
+  }
+  .cal-plist-row.past { opacity: 0.55; }
+  .cal-plist-row .room-badge { flex-shrink: 0; }
+  .cal-plist-row .main { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .cal-plist-row .room { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-plist-row .who { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-plist-row .side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .cal-plist-row .count { font-size: 13px; font-weight: 600; }
+  .cal-plist-row svg { flex-shrink: 0; color: var(--text-secondary); }
+  .cal-plist-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; padding: 2px 8px; border: 1px solid var(--border); background: #fff; }
+  .cal-plist-tag.open { border-color: #c4ccd3; }
+  .cal-plist-tag.some { background: var(--slot-some); border-color: var(--slot-some); }
+  .cal-plist-tag.full { background: var(--slot-full); border-color: var(--slot-full); }
+  .cal-plist-tag.blocked { background: var(--slot-blocked); border-color: var(--slot-blocked); }
+  .cal-plist-tag.passed { color: var(--text-secondary); }
+}

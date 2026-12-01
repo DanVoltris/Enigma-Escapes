@@ -222,6 +222,10 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   (localStorage), only the times that location runs, time column and room names pinned, any session
   tappable (the panel rises from the bottom, with "Book now" when there's room). The portal header folds
   into a Menu button. iPad and desktop render the full table as before (`.cal-desktop-only`).
+  The List tab on a phone (`PhoneList`, `.cal-plist`) shares that location choice: sessions grouped
+  under pinned start-time headers, one tappable row each (badge, room, who's booked, status tag,
+  count), All · Booked · Open to book, and on today the sessions already started fold behind
+  "Show earlier" with a NOW line.
 - Room limits are the website's, not the desk's: staff may book or resize a party up to
   `STAFF_OVER_LIMIT` (4) over a room's published maximum (`lib/capacity.ts`), after a
   confirmation that names the limit. Eleven in a room sold for ten is a squeeze, not a mistake,
