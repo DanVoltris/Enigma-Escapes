@@ -43,6 +43,22 @@ export default async function ManagerLayout({ children }: { children: React.Reac
             )}
             Staff portal
           </span>
+          {/* Phones: everything on the right folds into one Menu button, so the
+              calendar starts near the top of the screen instead of halfway down. */}
+          <details className="mgr-phone-menu">
+            <summary>Menu</summary>
+            <div className="mgr-phone-menu-body">
+              <span className="who">
+                <strong>{staff.name}</strong>
+                <span className="sub">
+                  {roleLabel} · {scope}
+                </span>
+              </span>
+              <Link href="/manager/notifications">Notifications</Link>
+              <Link href="/">View booking site →</Link>
+              <SignOutButton />
+            </div>
+          </details>
           <span className="mgr-whoami">
             <span className="who">
               <strong>{staff.name}</strong>
