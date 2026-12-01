@@ -208,6 +208,17 @@ export default function CalendarView({
           </div>
         </>
       ) : (
+        <>
+        <PhoneList
+          isToday={isToday}
+          nowMinutes={nowMinutes}
+          experiences={experiences}
+          countOf={countOf}
+          sessionsByKey={sessionsByKey}
+          blocked={blocked}
+          onSelect={setSelectedKey}
+        />
+        <div className="cal-desktop-only">
         <ListView
           date={date}
           isToday={isToday}
@@ -217,6 +228,8 @@ export default function CalendarView({
           onSelect={setSelectedKey}
           blocked={blocked}
         />
+        </div>
+        </>
       )}
 
       {selectedKey && (
@@ -239,6 +252,231 @@ export default function CalendarView({
 // that phone, and drops the time rows none of that location's rooms run.
 const PHONE_LOCATION_KEY = "voltris-cal-location";
 
+// The location a phone is looking at — shared by the grid and the list, and
+// remembered on that phone.
+function usePhoneLocation(experiences: Experience[]) {
+  const locations = useMemo(() => {
+    const out: string[] = [];
+    for (const e of experiences) if (!out.includes(e.location)) out.push(e.location);
+    return out;
+  }, [experiences]);
+  const [location, setLocation] = useState<string>(locations[0] ?? "");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PHONE_LOCATION_KEY);
+      if (saved && locations.includes(saved)) setLocation(saved);
+    } catch {
+      /* storage unavailable: start on the first location */
+    }
+  }, [locations]);
+  const pick = (loc: string) => {
+    setLocation(loc);
+    try {
+      localStorage.setItem(PHONE_LOCATION_KEY, loc);
+    } catch {
+      /* not remembered, still shown */
+    }
+  };
+  const current = locations.includes(location) ? location : (locations[0] ?? "");
+  return { locations, current, pick };
+}
+
+function LocationButtons({
+  locations,
+  current,
+  pick,
+}: {
+  locations: string[];
+  current: string;
+  pick: (loc: string) => void;
+}) {
+  if (locations.length < 2) return null;
+  return (
+    <div className="cal-phone-locs" role="group" aria-label="Location">
+      {locations.map((loc) => (
+        <button
+          key={loc}
+          type="button"
+          className={`cal-phone-loc${loc === current ? " on" : ""}`}
+          aria-pressed={loc === current}
+          onClick={() => pick(loc)}
+        >
+          {loc}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// The List tab as a phone shows it: one location, sessions grouped under their
+// start time (pinned while scrolling), each a tappable row with who's in it and
+// a status tag. All · Booked · Open to book narrow it down; on today, sessions
+// already started fold away behind "Show earlier" and a NOW line marks the time.
+function PhoneList({
+  isToday,
+  nowMinutes,
+  experiences,
+  countOf,
+  sessionsByKey,
+  blocked,
+  onSelect,
+}: {
+  isToday: boolean;
+  nowMinutes: number;
+  experiences: Experience[];
+  countOf: (key: string) => number;
+  sessionsByKey: Record<string, SessionBooking[]>;
+  blocked: Set<string>;
+  onSelect: (key: string) => void;
+}) {
+  const { locations, current, pick } = usePhoneLocation(experiences);
+  const [filter, setFilter] = useState<"all" | "booked" | "open">("all");
+  const [showEarlier, setShowEarlier] = useState(false);
+
+  const rooms = experiences.filter((e) => e.location === current);
+  const sessions = rooms.flatMap((e) => {
+    // Booked sessions off the room's times (carried over from the old system) count too.
+    const times = new Set(e.times);
+    for (const key of Object.keys(sessionsByKey)) {
+      const [rid, t] = key.split("|");
+      if (rid === e.id && countOf(key) > 0) times.add(t);
+    }
+    return [...times].map((time) => {
+      const key = `${e.id}|${time}`;
+      return {
+        key,
+        time,
+        exp: e,
+        count: countOf(key),
+        isBlocked: blocked.has(key),
+        past: isToday && minutesOf(time) <= nowMinutes,
+        bookings: sessionsByKey[key] ?? [],
+      };
+    });
+  });
+  const guests = sessions.reduce((sum, x) => sum + x.count, 0);
+
+  const matching = sessions.filter((x) =>
+    filter === "booked" ? x.count > 0 : filter === "open" ? !x.isBlocked && !x.past && x.count < x.exp.capacity : true
+  );
+  const earlier = matching.filter((x) => x.past);
+  const shown = showEarlier ? matching : matching.filter((x) => !x.past);
+  const times = [...new Set(shown.map((x) => x.time))].sort();
+  let nowPlaced = false;
+
+  return (
+    <div className="cal-phone">
+      <p className="cal-plist-summary">
+        {sessions.length} session{sessions.length === 1 ? "" : "s"} at {current || "this location"} · {guests} guest
+        {guests === 1 ? "" : "s"} booked
+      </p>
+      <LocationButtons locations={locations} current={current} pick={pick} />
+      <div className="cal-plist-filters" role="group" aria-label="Show">
+        {(
+          [
+            ["all", "All"],
+            ["booked", "Booked"],
+            ["open", "Open to book"],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            className={`cal-plist-filter${filter === v ? " on" : ""}`}
+            aria-pressed={filter === v}
+            onClick={() => setFilter(v)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="cal-plist">
+        {earlier.length > 0 && (
+          <button type="button" className="cal-plist-earlier" onClick={() => setShowEarlier((v) => !v)}>
+            {showEarlier ? "Hide earlier sessions" : `Show ${earlier.length} earlier session${earlier.length === 1 ? "" : "s"}`}
+          </button>
+        )}
+        {times.length === 0 && (
+          <p className="mgr-empty" style={{ padding: "16px" }}>
+            {filter === "all" ? `Nothing runs at ${current || "this location"} on this day.` : "Nothing matches — try All."}
+          </p>
+        )}
+        {times.map((time) => {
+          const items = shown
+            .filter((x) => x.time === time)
+            .sort((a, b) => a.exp.name.localeCompare(b.exp.name));
+          const booked = items.filter((x) => x.count > 0).length;
+          const nowHere = isToday && !nowPlaced && minutesOf(time) > nowMinutes;
+          if (nowHere) nowPlaced = true;
+          return (
+            <section key={time}>
+              {nowHere && (
+                <div className="cal-plist-now">
+                  <span>NOW</span>
+                </div>
+              )}
+              <h3 className="cal-plist-time">
+                <span>{formatTime(time)}</span>
+                <span className="note">
+                  {items.length} room{items.length === 1 ? "" : "s"}
+                  {booked ? ` · ${booked} booked` : ""}
+                </span>
+              </h3>
+              {items.map((x) => {
+                const full = x.count >= x.exp.capacity;
+                const status = x.isBlocked
+                  ? { label: "Blocked", cls: "blocked" }
+                  : full
+                    ? { label: "Full", cls: "full" }
+                    : x.count > 0
+                      ? { label: "Filling", cls: "some" }
+                      : x.past
+                        ? { label: "Passed", cls: "passed" }
+                        : { label: "Open", cls: "open" };
+                const who =
+                  x.bookings.length === 0
+                    ? x.isBlocked
+                      ? "Taken out of service"
+                      : "No bookings yet"
+                    : x.bookings.length === 1
+                      ? `${x.bookings[0].name} · party of ${x.bookings[0].quantity}`
+                      : `${x.bookings[0].name} +${x.bookings.length - 1} more`;
+                return (
+                  <button
+                    key={x.key}
+                    type="button"
+                    className={`cal-plist-row${x.past ? " past" : ""}`}
+                    onClick={() => onSelect(x.key)}
+                    aria-label={`${x.exp.name} at ${formatTime(time)}: ${status.label}, ${x.count} of ${x.exp.capacity} booked`}
+                  >
+                    <RoomBadge name={x.exp.name} bg={x.exp.badgeBg} fg={x.exp.badgeFg} />
+                    <span className="main">
+                      <span className="room">{x.exp.name}</span>
+                      <span className="who">{who}</span>
+                    </span>
+                    <span className="side">
+                      <span className={`cal-plist-tag ${status.cls}`}>{status.label}</span>
+                      {!(x.isBlocked && x.count === 0) && (
+                        <span className="count">
+                          {x.count}/{x.exp.capacity}
+                        </span>
+                      )}
+                    </span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <polyline points="9 6 15 12 9 18" />
+                    </svg>
+                  </button>
+                );
+              })}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function PhoneGrid({
   experiences,
   allTimes,
@@ -254,54 +492,14 @@ function PhoneGrid({
   blocked: Set<string>;
   onSelect: (key: string) => void;
 }) {
-  const locations = useMemo(() => {
-    const out: string[] = [];
-    for (const e of experiences) if (!out.includes(e.location)) out.push(e.location);
-    return out;
-  }, [experiences]);
-  const [location, setLocation] = useState<string>(locations[0] ?? "");
-
-  // The last location picked on this phone, once the page is in the browser.
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(PHONE_LOCATION_KEY);
-      if (saved && locations.includes(saved)) setLocation(saved);
-    } catch {
-      /* storage unavailable: start on the first location */
-    }
-  }, [locations]);
-
-  const pick = (loc: string) => {
-    setLocation(loc);
-    try {
-      localStorage.setItem(PHONE_LOCATION_KEY, loc);
-    } catch {
-      /* not remembered, still shown */
-    }
-  };
-
-  const current = locations.includes(location) ? location : (locations[0] ?? "");
+  const { locations, current, pick } = usePhoneLocation(experiences);
   const rooms = experiences.filter((e) => e.location === current);
   // Only the times one of these rooms runs (or has someone booked into).
   const rows = allTimes.filter((t) => rooms.some((e) => e.times.includes(t) || countOf(`${e.id}|${t}`) > 0));
 
   return (
     <div className="cal-phone">
-      {locations.length > 1 && (
-        <div className="cal-phone-locs" role="group" aria-label="Location">
-          {locations.map((loc) => (
-            <button
-              key={loc}
-              type="button"
-              className={`cal-phone-loc${loc === current ? " on" : ""}`}
-              aria-pressed={loc === current}
-              onClick={() => pick(loc)}
-            >
-              {loc}
-            </button>
-          ))}
-        </div>
-      )}
+      <LocationButtons locations={locations} current={current} pick={pick} />
       {rooms.length === 0 || rows.length === 0 ? (
         <p className="mgr-empty">Nothing runs at {current || "this location"} on this day.</p>
       ) : (
