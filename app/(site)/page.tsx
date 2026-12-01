@@ -35,6 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
           priceCents: e.priceCents,
           badgeBg: e.badgeBg,
           badgeFg: e.badgeFg,
+          icon: e.icon ?? null,
           availableFrom: e.availableFrom,
           availableTo: e.availableTo,
         }))

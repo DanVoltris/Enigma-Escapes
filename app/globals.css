@@ -6347,3 +6347,51 @@ textarea:focus {
     padding-right: max(24px, calc((100vw - 1180px) / 2));
   }
 }
+.bk-thumb-icon {
+  background: var(--accent);
+  color: var(--accent-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Room icon picker (Experiences → a room). */
+.mgr-icon-group {
+  margin-bottom: 10px;
+}
+.mgr-icon-group-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.mgr-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mgr-icon {
+  min-width: 48px;
+  height: 48px;
+  border: 2px solid transparent;
+  background: var(--muted-bg, #f3f4f6);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mgr-icon:has(svg) {
+  background: var(--accent);
+  color: var(--accent-dark);
+}
+.mgr-icon.selected {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}

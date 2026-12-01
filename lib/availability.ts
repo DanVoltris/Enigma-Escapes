@@ -76,6 +76,7 @@ export async function slotsForDate(date: string): Promise<Slot[]> {
         badgeBg: exp.badgeBg,
         badgeFg: exp.badgeFg,
         imageUrl: exp.imageUrl,
+        icon: exp.icon ?? null,
         // Starts soon → not self-serve; the customer sends a request instead.
         // The window is per venue, and can differ by weekday and time of day
         // (Settings → Booking site → Availability).

@@ -17,6 +17,7 @@ export async function GET() {
         priceCents: e.priceCents,
         badgeBg: e.badgeBg,
         badgeFg: e.badgeFg,
+        icon: e.icon ?? null,
         availableFrom: e.availableFrom,
         availableTo: e.availableTo,
       })),

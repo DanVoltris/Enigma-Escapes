@@ -1,3 +1,4 @@
+import { isRoomIcon } from "./room-icons";
 import { MIN_PARTY_SIZE } from "./pricing";
 import { toMinutes, WEEKDAY_NAMES } from "./schedule";
 import { publicImageBase } from "./storage";
@@ -140,6 +141,10 @@ export function parseExperienceInput(raw: unknown): ExperienceInput | { error: s
     imageUrl = d.imageUrl;
   }
 
+  // A built-in icon, or none. Unknown keys are dropped rather than stored.
+  // Absent = leave what is stored alone (and lets a venue without 0024 save).
+  const icon = d.icon === undefined ? undefined : isRoomIcon(d.icon) ? d.icon : null;
+
   // The season a room runs in. Blank means always, which is most rooms.
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const season = (v: unknown, label: string): string | null | { error: string } => {
@@ -215,6 +220,7 @@ export function parseExperienceInput(raw: unknown): ExperienceInput | { error: s
     badgeBg,
     badgeFg,
     imageUrl,
+    icon,
     active: d.active !== false,
   };
 }
