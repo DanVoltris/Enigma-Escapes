@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { itemKey, useCart } from "@/lib/cart";
 import { formatDateLong, formatMoney, formatTime } from "@/lib/format";
 import { cardDueCents, computeTotals, discountOf, voucherAppliedCents } from "@/lib/pricing";
@@ -19,6 +20,25 @@ export default function CartSummary({
   // deposit first — the same arithmetic the server does at booking time.
   const voucherCents = voucher ? voucherAppliedCents(totals, voucher.remainingCents) : 0;
   const dueNow = cardDueCents(totals, paymentOption, voucherCents);
+
+  // Items added from the booking page carry their room's icon; ones that came
+  // another way (a request link, a cart from before icons) look it up once.
+  const [icons, setIcons] = useState<Record<string, string>>({});
+  const missing = items.some((i) => i.icon === undefined);
+  useEffect(() => {
+    if (!missing) return;
+    let live = true;
+    fetch("/api/experiences")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { experiences?: { id: string; icon?: string | null }[] } | null) => {
+        if (!live || !d?.experiences) return;
+        setIcons(Object.fromEntries(d.experiences.filter((e) => e.icon).map((e) => [e.id, e.icon as string])));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [missing]);
 
   return (
     <aside className="summary">
@@ -43,7 +63,7 @@ export default function CartSummary({
         {items.length === 0 && <p className="summary-empty">No bookings yet. Add one to get started.</p>}
         {items.map((item) => (
           <div className="summary-item" key={itemKey(item)}>
-            <RoomBadge name={item.roomName} bg={item.badgeBg} fg={item.badgeFg} />
+            <RoomBadge name={item.roomName} bg={item.badgeBg} fg={item.badgeFg} icon={item.icon ?? icons[item.roomId]} />
             <div className="summary-item-info">
               <div className="name">{item.roomName}</div>
               <div className="meta">

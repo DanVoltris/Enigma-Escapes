@@ -110,6 +110,8 @@ export type CartItem = {
   depositPercent: number; // carried from the experience so totals can blend deposits
   badgeBg: string;
   badgeFg: string;
+  // The room's icon (lib/room-icons.tsx) at the time it was added; display only.
+  icon?: string | null;
   // Corporate events start with team building somewhere other than the room, so
   // the group arrives this many minutes before the session itself. The room is
   // only occupied from `time`, which is why nothing in the scheduling code has
