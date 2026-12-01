@@ -16,6 +16,7 @@ import type { BookingPayment, Participant } from "@/lib/types";
 export type PurchaseLine = {
   roomName: string;
   imageUrl: string | null;
+  icon?: string | null;
   badgeBg: string;
   badgeFg: string;
   when: string;
@@ -194,11 +195,11 @@ function PurchasesTab({
     <>
       {purchases.map((p, i) => (
         <div className="cust-purchase" key={i}>
-          {p.imageUrl ? (
+          {p.imageUrl && !p.icon ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="cust-thumb" src={p.imageUrl} alt="" />
           ) : (
-            <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} />
+            <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} icon={p.icon} />
           )}
           <div className="cust-purchase-main">
             <span className="cust-purchase-name">{p.roomName}</span>

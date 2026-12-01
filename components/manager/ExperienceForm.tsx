@@ -459,7 +459,9 @@ export default function ExperienceForm({
       </div>
 
       {posterMode === "colour" ? (
-        swatches
+        // With an icon the badge is drawn on the brand colour, so the room's own
+        // colour has nothing left to colour.
+        icon ? null : swatches
       ) : (
         <div className="field">
           <label>Poster image</label>

@@ -101,6 +101,7 @@ export default async function ManagerCustomerDetail({
       reference: b.reference,
       roomName: i.roomName,
       imageUrl: expMap.get(i.roomId)?.imageUrl ?? null,
+      icon: expMap.get(i.roomId)?.icon ?? null,
       badgeBg: i.badgeBg,
       badgeFg: i.badgeFg,
       when: `${formatDateLong(i.date)} · ${formatTime(i.time)}`,
