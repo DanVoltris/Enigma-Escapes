@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Source_Sans_3 } from "next/font/google";
+import { Manrope, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { primeLocale } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
 import { getCompanyName } from "@/lib/settings";
 
 const sourceSans = Source_Sans_3({ subsets: ["latin"] });
+// The customer site's typeface (.site-theme); the portal keeps Source Sans 3.
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
 // The venue's name, not the software's — this is the browser tab a customer
 // sees, and the two venues running this code are different businesses.
@@ -36,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `window.__LOCALE__=${JSON.stringify(locale)}` }} />
       </head>
-      <body className={sourceSans.className}>{children}</body>
+      <body className={`${sourceSans.className} ${manrope.variable}`}>{children}</body>
     </html>
   );
 }
