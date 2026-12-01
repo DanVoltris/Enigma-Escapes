@@ -470,8 +470,8 @@ export default function ExperienceForm({
 
       <h3>Icon</h3>
       <p style={{ color: "var(--text-secondary)", marginBottom: 14, marginTop: -8 }}>
-        Drawn on the room&apos;s colour in the booking list, so customers spot it at a glance. Where the room has
-        a poster image, the icon is shown in the list instead.
+        Drawn on your brand colour in the booking list, so customers spot the room at a glance. Where the room
+        has a poster image, the icon is shown in the list instead.
       </p>
       <div className="mgr-icons">
         <button
@@ -494,7 +494,6 @@ export default function ExperienceForm({
                   key={key}
                   type="button"
                   className={`mgr-icon${icon === key ? " selected" : ""}`}
-                  style={{ background: COLOR_PRESETS[colorIdx].bg, color: COLOR_PRESETS[colorIdx].fg }}
                   onClick={() => setIcon(key)}
                   aria-pressed={icon === key}
                   aria-label={i.label}
@@ -506,7 +505,6 @@ export default function ExperienceForm({
           </div>
         </div>
       ))}
-      {icon && posterMode === "image" && swatches}
 
       <label className="checkbox-row">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
