@@ -183,7 +183,7 @@ export default function GiftVoucherForm({
   return (
     <>
       <h1 className="page-title">Gift vouchers</h1>
-      <p className="page-sub">
+      <p className="page-subtitle">
         Give an escape room. Vouchers work on any of our experiences at any location, never expire, and can be spent
         over more than one visit.
       </p>
@@ -334,7 +334,7 @@ export default function GiftVoucherForm({
             <span>Voucher value</span>
             <span>{formatMoney(Number.isFinite(amountCents) ? amountCents : 0)}</span>
           </div>
-          <div className="summary-total">
+          <div className="summary-line total">
             <span>Total</span>
             <span>{formatMoney(Number.isFinite(amountCents) ? amountCents : 0)}</span>
           </div>
