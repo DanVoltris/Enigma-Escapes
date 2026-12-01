@@ -6289,7 +6289,7 @@ textarea:focus {
 
 /* Laptop and up: two columns. The controls (title, view switch, location and
    the month, always open) stay pinned on the left; the list fills the right,
-   each start time's rooms side by side as cards. Phones and iPads in portrait
+   rows running its full width. Phones and iPads in portrait
    keep the single column above. */
 .bk-side-cal {
   display: none;
@@ -6343,19 +6343,24 @@ textarea:focus {
     padding-top: 0;
   }
   .bk-rows {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 6px;
+    gap: 4px;
   }
-  .bk-row-wrap.open {
-    grid-column: 1 / -1;
+  .bk-row {
+    padding: 12px 14px;
   }
-  .bk-row-wrap {
-    display: flex;
-    flex-direction: column;
+  .bk-thumb {
+    width: 52px;
+    height: 52px;
   }
-  .bk-row-wrap:not(.open) .bk-row {
-    flex-grow: 1;
+  .bk-row-name {
+    font-size: 16px;
+  }
+  .bk-row-meta {
+    font-size: 14px;
+  }
+  .bk-book {
+    min-width: 96px;
+    padding: 11px 16px;
   }
   .bk-room {
     margin-bottom: 18px;
