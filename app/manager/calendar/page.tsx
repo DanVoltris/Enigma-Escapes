@@ -99,6 +99,7 @@ export default async function ManagerCalendar({
     capacity: e.capacity,
     badgeBg: e.badgeBg,
     badgeFg: e.badgeFg,
+    icon: e.icon ?? null,
     times: timesById.get(e.id) ?? [],
   }));
 

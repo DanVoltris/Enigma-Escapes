@@ -6406,3 +6406,7 @@ textarea:focus {
   font-weight: 800;
   margin: 0 0 16px;
 }
+.room-badge.room-badge-icon {
+  background: var(--accent);
+  color: var(--accent-dark);
+}

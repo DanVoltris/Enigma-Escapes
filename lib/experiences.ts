@@ -115,6 +115,13 @@ export async function listLocations(): Promise<string[]> {
   }, []);
 }
 
+// Each room's icon by id, for views built from booking items (which don't carry
+// one). Rooms without an icon are left out.
+export async function roomIconMap(): Promise<Map<string, string>> {
+  const list = await listExperiences().catch(() => []);
+  return new Map(list.filter((e) => e.icon).map((e) => [e.id, e.icon as string]));
+}
+
 export async function getExperience(id: string): Promise<Experience | undefined> {
   const res = await rest(`experiences?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
   if (!res.ok) throw await restError(res, "Loading the experience");

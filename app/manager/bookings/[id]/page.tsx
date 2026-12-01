@@ -54,6 +54,7 @@ export default async function ManagerBookingDetail({ params }: { params: Promise
   const purchases: PurchaseLine[] = items.map((i) => ({
     roomName: i.roomName,
     imageUrl: expMap.get(i.roomId)?.imageUrl ?? null,
+    icon: expMap.get(i.roomId)?.icon ?? null,
     badgeBg: i.badgeBg ?? "#0B2540",
     badgeFg: i.badgeFg ?? "#fff",
     when: `${formatDateLong(i.date)} · ${formatTime(i.time)}`,

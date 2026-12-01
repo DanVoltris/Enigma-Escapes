@@ -3,6 +3,7 @@ import TodayBoard, { type TodayRow } from "@/components/manager/TodayBoard";
 import { allowedLocations, hasPermission, requirePermission } from "@/lib/auth";
 import { bookingsForDate } from "@/lib/db";
 import { formatDateLong, isValidISODate, nowMinutesInBusinessTZ, todayISO } from "@/lib/format";
+import { roomIconMap } from "@/lib/experiences";
 import { listAllLocations } from "@/lib/hours";
 import { outstandingCents } from "@/lib/pricing";
 import { terminalConfigured } from "@/lib/stripe-terminal";
@@ -34,7 +35,7 @@ export default async function TodayPage({
   const locations = scope ? allLocations.filter((l) => scope.includes(l)) : allLocations;
   const loc = rawLoc && locations.includes(rawLoc) ? rawLoc : null;
 
-  const bookings = await bookingsForDate(date);
+  const [bookings, icons] = await Promise.all([bookingsForDate(date), roomIconMap()]);
   const rows: TodayRow[] = [];
   for (const b of bookings) {
     if (b.status === "cancelled") continue;
@@ -52,6 +53,7 @@ export default async function TodayPage({
         quantity: item.quantity,
         badgeBg: item.badgeBg ?? "#0B2540",
         badgeFg: item.badgeFg ?? "#fff",
+        icon: icons.get(item.roomId) ?? null,
         customerName: `${b.customer.firstName} ${b.customer.lastName}`.trim(),
         phone: b.customer.phone,
         email: b.customer.email,
