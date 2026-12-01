@@ -5,6 +5,7 @@ import ConfirmationEffects from "@/components/ConfirmationEffects";
 import ProgressSteps from "@/components/ProgressSteps";
 import RoomBadge from "@/components/RoomBadge";
 import { finalizeBookingPayment, getBooking, logActivity } from "@/lib/db";
+import { roomIconMap } from "@/lib/experiences";
 import { hasGuessableId } from "@/lib/legacy-booking-id";
 import { getBookingPolicies, getIntegrations } from "@/lib/settings";
 import { notifyBookingConfirmed } from "@/lib/sms";
@@ -99,6 +100,7 @@ export default async function ConfirmationPage({
   }
 
   const { customer, items, pricing } = booking;
+  const icons = await roomIconMap();
   const integrations = await getIntegrations();
   const meetingUrl = integrations.zoomEnabled && integrations.zoomUrl ? integrations.zoomUrl : null;
   const policies = await getBookingPolicies();
@@ -141,7 +143,7 @@ export default async function ConfirmationPage({
           {items.map((item, i) => {
             return (
               <div className="summary-item" key={i}>
-                <RoomBadge name={item.roomName} bg={item.badgeBg ?? "#0B2540"} fg={item.badgeFg ?? "#fff"} />
+                <RoomBadge name={item.roomName} bg={item.badgeBg ?? "#0B2540"} fg={item.badgeFg ?? "#fff"} icon={icons.get(item.roomId)} />
                 <div className="summary-item-info">
                   <div className="name">
                     {item.roomName} — {item.location}
