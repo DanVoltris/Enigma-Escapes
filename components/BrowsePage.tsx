@@ -413,11 +413,12 @@ export default function BrowsePage({
     );
   };
 
-  // The room's picture in the list: its icon on its colour when it has one (the
-  // way customers spot a room at a glance), else its poster, else the colour.
+  // The room's picture in the list: its icon on the venue's brand colour when it
+  // has one (the way customers spot a room at a glance), else its poster, else
+  // the room's colour.
   const thumb = (slot: { imageUrl?: string | null; badgeBg?: string; badgeFg?: string; icon?: string | null }) =>
     slot.icon && ROOM_ICONS[slot.icon] ? (
-      <span className="bk-thumb bk-thumb-icon" style={{ background: slot.badgeBg ?? "#0B2540", color: slot.badgeFg ?? "#FFFFFF" }} aria-hidden="true">
+      <span className="bk-thumb bk-thumb-icon" aria-hidden="true">
         <RoomIcon name={slot.icon} size={26} />
       </span>
     ) : slot.imageUrl ? (

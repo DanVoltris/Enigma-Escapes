@@ -6348,6 +6348,8 @@ textarea:focus {
   }
 }
 .bk-thumb-icon {
+  background: var(--accent);
+  color: var(--accent-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6385,7 +6387,11 @@ textarea:focus {
   justify-content: center;
   cursor: pointer;
 }
+.mgr-icon:has(svg) {
+  background: var(--accent);
+  color: var(--accent-dark);
+}
 .mgr-icon.selected {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--text);
   outline-offset: 2px;
 }
