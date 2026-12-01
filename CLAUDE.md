@@ -475,8 +475,8 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   The strip holds fourteen days: a phone shows the first seven, a laptop (from 1024px) all of them across
   the full width, with title, view switch and location on one row above and the list full width below.
   Each room can carry an **icon** (`experiences.icon`, migration 0024): staff pick one from the built-in
-  set in `lib/room-icons.tsx` on the room's page (Experiences → Icon), and the list draws it on the venue's
-  brand colour (`--accent`, Settings → Booking site), ahead of any poster. Keys are stored, so never rename one — only add. Drawn here, one
+  set in `lib/room-icons.tsx` on the room's page (Experiences → Poster → Icon, one of Icon · Colour block · Uploaded image), and the list draws it on the venue's
+  brand colour (`--accent`, Settings → Booking site), ahead of any poster — and so does every room badge in the portal, the checkout basket and the confirmation (`RoomBadge`'s `icon`; `roomIconMap()` for views built from booking items). Keys are stored, so never rename one — only add. Drawn here, one
   style, no outside artwork.
 
 <!-- BEGIN:nextjs-agent-rules -->

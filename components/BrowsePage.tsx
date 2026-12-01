@@ -259,6 +259,7 @@ export default function BrowsePage({
       depositPercent: slot.depositPercent,
       badgeBg: slot.badgeBg,
       badgeFg: slot.badgeFg,
+      icon: slot.icon,
     });
     router.push("/checkout");
   }

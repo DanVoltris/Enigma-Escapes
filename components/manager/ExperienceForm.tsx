@@ -93,7 +93,11 @@ export default function ExperienceForm({
     const found = COLOR_PRESETS.findIndex((p) => p.bg.toLowerCase() === (initial?.badgeBg ?? "").toLowerCase());
     return found >= 0 ? found : 0;
   });
-  const [posterMode, setPosterMode] = useState<"colour" | "image">(initial?.imageUrl ? "image" : "colour");
+  // How the room looks on the site: one of three, so the page says which is in
+  // use. A room with an icon opens on Icon (it wins in the booking list).
+  const [posterMode, setPosterMode] = useState<"icon" | "colour" | "image">(
+    initial?.icon ? "icon" : initial?.imageUrl ? "image" : "colour"
+  );
   const [imageUrl, setImageUrl] = useState<string | null>(initial?.imageUrl ?? null);
   const [icon, setIcon] = useState<string>(initial?.icon ?? "");
   const [active, setActive] = useState(initial?.active ?? true);
@@ -134,6 +138,10 @@ export default function ExperienceForm({
       setError("Upload a poster image, or switch to a colour poster.");
       return;
     }
+    if (posterMode === "icon" && !icon) {
+      setError("Pick an icon, or switch to a colour block.");
+      return;
+    }
 
     const scheduleMode: ScheduleMode =
       scheduleKind === "times" ? "times" : followStoreHours ? "store" : "window";
@@ -161,7 +169,7 @@ export default function ExperienceForm({
         imageUrl: posterMode === "image" ? imageUrl : null,
         // Sent only when there is one to save or clear, so a venue without
         // migration 0024 can still save rooms.
-        ...(icon || initial?.icon ? { icon: icon || null } : {}),
+        ...(posterMode === "icon" || initial?.icon ? { icon: posterMode === "icon" ? icon || null : null } : {}),
         active,
         availableFrom: availableFrom || null,
         availableTo: availableTo || null,
@@ -445,12 +453,16 @@ export default function ExperienceForm({
 
       <h3>Poster</h3>
       <p style={{ color: "var(--text-secondary)", marginBottom: 14, marginTop: -8 }}>
-        Choose how this experience looks on the booking site — a colour block or an uploaded image.
+        Choose how this experience looks on the booking site and in the staff portal.
       </p>
       <div className="pay-options" style={{ marginBottom: 18 }}>
+        <label className={`pay-option ${posterMode === "icon" ? "selected" : ""}`}>
+          <input type="radio" checked={posterMode === "icon"} onChange={() => setPosterMode("icon")} />
+          <span>Icon — drawn on your brand colour</span>
+        </label>
         <label className={`pay-option ${posterMode === "colour" ? "selected" : ""}`}>
           <input type="radio" checked={posterMode === "colour"} onChange={() => setPosterMode("colour")} />
-          <span>Colour block</span>
+          <span>Colour block — the room&apos;s initials on a colour</span>
         </label>
         <label className={`pay-option ${posterMode === "image" ? "selected" : ""}`}>
           <input type="radio" checked={posterMode === "image"} onChange={() => setPosterMode("image")} />
@@ -458,55 +470,36 @@ export default function ExperienceForm({
         </label>
       </div>
 
-      {posterMode === "colour" ? (
-        // With an icon the badge is drawn on the brand colour, so the room's own
-        // colour has nothing left to colour.
-        icon ? null : swatches
-      ) : (
+      {posterMode === "colour" && swatches}
+      {posterMode === "image" && (
         <div className="field">
           <label>Poster image</label>
           <ImageUpload value={imageUrl} onChange={setImageUrl} />
         </div>
       )}
-
-
-      <h3>Icon</h3>
-      <p style={{ color: "var(--text-secondary)", marginBottom: 14, marginTop: -8 }}>
-        Drawn on your brand colour in the booking list, so customers spot the room at a glance. Where the room
-        has a poster image, the icon is shown in the list instead.
-      </p>
-      <div className="mgr-icons">
-        <button
-          type="button"
-          className={`mgr-icon${icon === "" ? " selected" : ""}`}
-          onClick={() => setIcon("")}
-          aria-pressed={icon === ""}
-        >
-          None
-        </button>
-      </div>
-      {ROOM_ICON_GROUPS.map((group) => (
-        <div key={group} className="mgr-icon-group">
-          <span className="mgr-icon-group-label">{group}</span>
-          <div className="mgr-icons">
-            {Object.entries(ROOM_ICONS)
-              .filter(([, i]) => i.group === group)
-              .map(([key, i]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`mgr-icon${icon === key ? " selected" : ""}`}
-                  onClick={() => setIcon(key)}
-                  aria-pressed={icon === key}
-                  aria-label={i.label}
-                  title={i.label}
-                >
-                  <RoomIcon name={key} size={24} />
-                </button>
-              ))}
+      {posterMode === "icon" &&
+        ROOM_ICON_GROUPS.map((group) => (
+          <div key={group} className="mgr-icon-group">
+            <span className="mgr-icon-group-label">{group}</span>
+            <div className="mgr-icons">
+              {Object.entries(ROOM_ICONS)
+                .filter(([, i]) => i.group === group)
+                .map(([key, i]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`mgr-icon${icon === key ? " selected" : ""}`}
+                    onClick={() => setIcon(key)}
+                    aria-pressed={icon === key}
+                    aria-label={i.label}
+                    title={i.label}
+                  >
+                    <RoomIcon name={key} size={24} />
+                  </button>
+                ))}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
 
       <label className="checkbox-row">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
