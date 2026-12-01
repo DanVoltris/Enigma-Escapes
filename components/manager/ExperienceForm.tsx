@@ -9,6 +9,7 @@ import DatedTimes from "@/components/manager/DatedTimes";
 import TimesEditor from "@/components/manager/TimesEditor";
 import WeekEditor, { type WeekValue } from "@/components/manager/WeekEditor";
 import type { DayHours, Experience, ScheduleMode, TimePeriod, Windows } from "@/lib/types";
+import { ROOM_ICON_GROUPS, ROOM_ICONS, RoomIcon } from "@/lib/room-icons";
 
 // Preset badge colour pairs (background / text) so managers pick from swatches
 // that already meet contrast, instead of a free-form OS colour picker.
@@ -94,6 +95,7 @@ export default function ExperienceForm({
   });
   const [posterMode, setPosterMode] = useState<"colour" | "image">(initial?.imageUrl ? "image" : "colour");
   const [imageUrl, setImageUrl] = useState<string | null>(initial?.imageUrl ?? null);
+  const [icon, setIcon] = useState<string>(initial?.icon ?? "");
   const [active, setActive] = useState(initial?.active ?? true);
   // A seasonal room (the Christmas rooms) only runs between two dates. Blank at
   // both ends is every other room: on sale whenever it is switched on.
@@ -157,6 +159,9 @@ export default function ExperienceForm({
         badgeBg: COLOR_PRESETS[colorIdx].bg,
         badgeFg: COLOR_PRESETS[colorIdx].fg,
         imageUrl: posterMode === "image" ? imageUrl : null,
+        // Sent only when there is one to save or clear, so a venue without
+        // migration 0024 can still save rooms.
+        ...(icon || initial?.icon ? { icon: icon || null } : {}),
         active,
         availableFrom: availableFrom || null,
         availableTo: availableTo || null,
@@ -179,6 +184,27 @@ export default function ExperienceForm({
       setSaving(false);
     }
   }
+
+  const swatches = (
+    <div className="field">
+      <label>Badge colour</label>
+      <div className="mgr-swatches">
+        {COLOR_PRESETS.map((p, i) => (
+          <button
+            key={p.bg}
+            type="button"
+            className={`mgr-swatch${i === colorIdx ? " selected" : ""}`}
+            style={{ background: p.bg, color: p.fg }}
+            onClick={() => setColorIdx(i)}
+            aria-label={`${p.name}${i === colorIdx ? " (selected)" : ""}`}
+            title={p.name}
+          >
+            Aa
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <form className="form-card mgr-form" onSubmit={save} noValidate>
@@ -433,30 +459,54 @@ export default function ExperienceForm({
       </div>
 
       {posterMode === "colour" ? (
-        <div className="field">
-          <label>Badge colour</label>
-          <div className="mgr-swatches">
-            {COLOR_PRESETS.map((p, i) => (
-              <button
-                key={p.bg}
-                type="button"
-                className={`mgr-swatch${i === colorIdx ? " selected" : ""}`}
-                style={{ background: p.bg, color: p.fg }}
-                onClick={() => setColorIdx(i)}
-                aria-label={`${p.name}${i === colorIdx ? " (selected)" : ""}`}
-                title={p.name}
-              >
-                Aa
-              </button>
-            ))}
-          </div>
-        </div>
+        swatches
       ) : (
         <div className="field">
           <label>Poster image</label>
           <ImageUpload value={imageUrl} onChange={setImageUrl} />
         </div>
       )}
+
+
+      <h3>Icon</h3>
+      <p style={{ color: "var(--text-secondary)", marginBottom: 14, marginTop: -8 }}>
+        Drawn on the room&apos;s colour in the booking list, so customers spot it at a glance. Where the room has
+        a poster image, the icon is shown in the list instead.
+      </p>
+      <div className="mgr-icons">
+        <button
+          type="button"
+          className={`mgr-icon${icon === "" ? " selected" : ""}`}
+          onClick={() => setIcon("")}
+          aria-pressed={icon === ""}
+        >
+          None
+        </button>
+      </div>
+      {ROOM_ICON_GROUPS.map((group) => (
+        <div key={group} className="mgr-icon-group">
+          <span className="mgr-icon-group-label">{group}</span>
+          <div className="mgr-icons">
+            {Object.entries(ROOM_ICONS)
+              .filter(([, i]) => i.group === group)
+              .map(([key, i]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`mgr-icon${icon === key ? " selected" : ""}`}
+                  style={{ background: COLOR_PRESETS[colorIdx].bg, color: COLOR_PRESETS[colorIdx].fg }}
+                  onClick={() => setIcon(key)}
+                  aria-pressed={icon === key}
+                  aria-label={i.label}
+                  title={i.label}
+                >
+                  <RoomIcon name={key} size={24} />
+                </button>
+              ))}
+          </div>
+        </div>
+      ))}
+      {icon && posterMode === "image" && swatches}
 
       <label className="checkbox-row">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
