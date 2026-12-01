@@ -5677,7 +5677,7 @@ textarea:focus {
 }
 .site-theme .site-header {
   border-bottom: 0;
-  margin-bottom: 8px;
+  margin-bottom: 28px;
 }
 .site-theme .site-header-inner {
   padding: 12px 16px;
@@ -6394,4 +6394,19 @@ textarea:focus {
 .mgr-icon.selected {
   outline: 3px solid var(--text);
   outline-offset: 2px;
+}
+/* Gift voucher page's running total (GiftVoucherForm). It had no styles of its
+   own, so its heading and lines sat flush against each other. */
+.summary-card {
+  background: #f7f8fa;
+  padding: 24px;
+}
+.summary-card h2 {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 16px;
+}
+.room-badge.room-badge-icon {
+  background: var(--accent);
+  color: var(--accent-dark);
 }

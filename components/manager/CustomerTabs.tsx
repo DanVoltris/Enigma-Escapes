@@ -10,6 +10,7 @@ export type Purchase = {
   reference: string;
   roomName: string;
   imageUrl: string | null;
+  icon?: string | null;
   badgeBg: string;
   badgeFg: string;
   when: string;
@@ -76,11 +77,11 @@ export default function CustomerTabs({ purchases, payments, taxes, promos }: Pro
           ) : (
             purchases.map((p, i) => (
               <div className="cust-purchase" key={`${p.bookingId}-${i}`}>
-                {p.imageUrl ? (
+                {p.imageUrl && !p.icon ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="cust-thumb" src={p.imageUrl} alt="" />
                 ) : (
-                  <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} />
+                  <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} icon={p.icon} />
                 )}
                 <div className="cust-purchase-main">
                   <Link href={`/manager/bookings/${p.bookingId}`} className="cust-purchase-name">

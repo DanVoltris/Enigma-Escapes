@@ -61,7 +61,7 @@ export default async function ManagerExperiences({
                     {e.imageUrl ? (
                       <img src={e.imageUrl} alt="" className="mgr-thumb" />
                     ) : (
-                      <RoomBadge name={e.name} bg={e.badgeBg} fg={e.badgeFg} />
+                      <RoomBadge name={e.name} bg={e.badgeBg} fg={e.badgeFg} icon={e.icon} />
                     )}
                     <strong>{e.name}</strong>
                   </span>

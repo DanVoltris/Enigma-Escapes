@@ -9,7 +9,7 @@ import StaffNotes from "@/components/manager/StaffNotes";
 import RoomBadge from "@/components/RoomBadge";
 import { listActivity, listBookings, listBookingsInWindow, listStaffNotes } from "@/lib/db";
 import { allowedLocations, hasPermission, requireStaff } from "@/lib/auth";
-import { listExperiences } from "@/lib/experiences";
+import { listExperiences, roomIconMap } from "@/lib/experiences";
 import { listAllLocations, locationHoursMap } from "@/lib/hours";
 import { startTimesFor } from "@/lib/schedule";
 import { getSetting } from "@/lib/settings";
@@ -157,10 +157,11 @@ async function OperationsView({
   // the day; what the venue earns is not part of that job.
   canSeeRevenue: boolean;
 }) {
-  const [staffNotes, activity, dashboardSetting] = await Promise.all([
+  const [staffNotes, activity, dashboardSetting, icons] = await Promise.all([
     listStaffNotes(),
     listActivity(8),
     getSetting<{ hoursFromSchedule?: boolean }>("dashboard").catch(() => null),
+    roomIconMap(),
   ]);
   // Per venue, off unless the venue's own "dashboard" setting turns it on (Time
   // Zone's venue file does). Off, the chart keeps its fixed 9am–9pm hours.
@@ -322,7 +323,7 @@ async function OperationsView({
                     <td>{formatTime(t.item.time)}</td>
                     <td>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        <RoomBadge name={t.item.roomName} bg={t.item.badgeBg ?? "#0B2540"} fg={t.item.badgeFg ?? "#fff"} />
+                        <RoomBadge name={t.item.roomName} bg={t.item.badgeBg ?? "#0B2540"} fg={t.item.badgeFg ?? "#fff"} icon={icons.get(t.item.roomId)} />
                         {t.item.roomName}
                       </span>
                     </td>

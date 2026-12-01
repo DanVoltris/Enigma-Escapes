@@ -32,6 +32,7 @@ type Experience = {
   capacity: number;
   badgeBg: string;
   badgeFg: string;
+  icon?: string | null;
   times: string[]; // start times offered on the viewed date
 };
 
@@ -450,7 +451,7 @@ function PhoneList({
                     onClick={() => onSelect(x.key)}
                     aria-label={`${x.exp.name} at ${formatTime(time)}: ${status.label}, ${x.count} of ${x.exp.capacity} booked`}
                   >
-                    <RoomBadge name={x.exp.name} bg={x.exp.badgeBg} fg={x.exp.badgeFg} />
+                    <RoomBadge name={x.exp.name} bg={x.exp.badgeBg} fg={x.exp.badgeFg} icon={x.exp.icon} />
                     <span className="main">
                       <span className="room">{x.exp.name}</span>
                       <span className="who">{who}</span>
@@ -593,6 +594,7 @@ function ListView({
         capacity: e.capacity,
         badgeBg: e.badgeBg,
         badgeFg: e.badgeFg,
+        icon: e.icon,
         count: countOf(`${e.id}|${time}`),
       }))
     )
@@ -639,7 +641,7 @@ function ListView({
                     <td style={{ whiteSpace: "nowrap" }}>{formatTime(r.time)}</td>
                     <td>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        <RoomBadge name={r.name} bg={r.badgeBg} fg={r.badgeFg} />
+                        <RoomBadge name={r.name} bg={r.badgeBg} fg={r.badgeFg} icon={r.icon} />
                         <span>
                           {r.name}
                           <br />
