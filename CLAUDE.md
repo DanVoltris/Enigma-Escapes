@@ -472,6 +472,8 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   room — with a By room switch, a location panel, a 7-day strip (one sky-blue line under today, no
   busy dots) plus a month Calendar, and a dark bar to checkout once the cart holds something. The
   booking rules (minimum party, the 4-hour request rule, holds) are the same code as before.
+  From 1024px (laptops) it is two columns: the controls and the month calendar, always open, pinned on
+  the left (the strip and Calendar button hide), and each start time's rooms as cards side by side.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
