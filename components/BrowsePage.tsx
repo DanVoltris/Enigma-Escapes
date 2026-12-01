@@ -420,7 +420,7 @@ export default function BrowsePage({
   return (
     <div className="bk">
       {expiredNotice && (
-        <div className="error-banner">
+        <div className="error-banner bk-wide">
           Your booking hold expired, so your cart was cleared. Pick your time slots again to rebook.
         </div>
       )}
@@ -487,8 +487,14 @@ export default function BrowsePage({
             );
           })}
         </div>
+        {/* On a laptop the strip and its Calendar button give way to the month,
+            always open beside the list (.bk-side-cal, globals.css). */}
+        <div className="bk-side-cal">
+          <MonthCalendar key={date.slice(0, 7)} value={date} min={today} max={lastBookable} today={today} onPick={pickDate} />
+        </div>
       </div>
 
+      <div className="bk-main">
       {error && (
         <div className="empty-state">
           <p className="error-banner">{error}</p>
@@ -609,6 +615,7 @@ export default function BrowsePage({
           </ul>
         </section>
       )}
+      </div>
 
       {hydrated && items.length > 0 && (
         <div className="bk-cartbar">

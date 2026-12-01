@@ -6286,3 +6286,88 @@ textarea:focus {
   color: #c4c9cf;
   cursor: default;
 }
+
+/* Laptop and up: two columns. The controls (title, view switch, location and
+   the month, always open) stay pinned on the left; the list fills the right,
+   each start time's rooms side by side as cards. Phones and iPads in portrait
+   keep the single column above. */
+.bk-side-cal {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .bk {
+    max-width: 1180px;
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: start;
+  }
+  .bk-wide {
+    grid-column: 1 / -1;
+  }
+  .bk-top {
+    position: sticky;
+    top: 16px;
+    padding-top: 0;
+  }
+  .bk-strip,
+  .bk-cal-btn {
+    display: none;
+  }
+  .bk-datebar {
+    min-height: 0;
+  }
+  .bk-side-cal {
+    display: block;
+    background: var(--bk-fill-soft);
+    padding: 12px;
+  }
+  .bk-side-cal .bk-month-day {
+    min-height: 40px;
+    background: #fff;
+  }
+  .bk-side-cal .bk-month-day.on {
+    background: var(--bk-ink);
+  }
+  .bk-side-cal .bk-month-day:disabled {
+    background: transparent;
+  }
+  .bk-side-cal .bk-month-nav button {
+    background: #fff;
+  }
+  .bk-main > .bk-slot:first-child,
+  .bk-main > .bk-room:first-child {
+    margin-top: 0;
+  }
+  .bk-slot-head {
+    padding-top: 0;
+  }
+  .bk-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 6px;
+  }
+  .bk-row-wrap.open {
+    grid-column: 1 / -1;
+  }
+  .bk-row-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+  .bk-row-wrap:not(.open) .bk-row {
+    flex-grow: 1;
+  }
+  .bk-room {
+    margin-bottom: 18px;
+  }
+  .bk-times {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  }
+  .bk-panel {
+    padding: 4px 16px 16px;
+  }
+  .bk-cartbar {
+    padding-left: max(24px, calc((100vw - 1180px) / 2));
+    padding-right: max(24px, calc((100vw - 1180px) / 2));
+  }
+}
