@@ -352,6 +352,118 @@ export const ROOM_ICONS: Record<string, Icon> = {
     group: "Other",
     d: <path d="M12 3v3M3 20 12 6l9 14zM9 20l3-6 3 6" />,
   },
+  // Drawn for Enigma's and Time Zone's rooms (2026-12).
+  reindeer: {
+    label: "Reindeer",
+    group: "Holidays",
+    d: (
+      <>
+        <path d="M9.5 10h5l-.8 7.2a1.7 1.7 0 0 1-3.4 0z" />
+        <path d="M9.5 11 7 10M14.5 11l2.5-1" />
+        <path d="M10.5 10 9 6.5 7 3.5M9 6.5 6 5.5M8 5l.5-2.5M13.5 10 15 6.5l2-3M15 6.5l3-1M16 5l-.5-2.5" />
+        <circle cx="12" cy="18.5" r="1.3" />
+      </>
+    ),
+  },
+  teddy: {
+    label: "Teddy bear",
+    group: "Holidays",
+    d: (
+      <>
+        <circle cx="12" cy="8.5" r="4.5" />
+        <circle cx="7.8" cy="4.8" r="1.8" />
+        <circle cx="16.2" cy="4.8" r="1.8" />
+        <circle cx="12" cy="10" r="1.4" />
+        <path d="M8.3 12.8A5 5 0 1 0 15.7 12.8" />
+      </>
+    ),
+  },
+  cleaver: {
+    label: "Cleaver",
+    group: "Spooky",
+    d: (
+      <g transform="rotate(-35 12 12)">
+        <path d="M2 8h12v8H4a2 2 0 0 1-2-2z" />
+        <circle cx="5" cy="10.5" r="1" />
+        <path d="M14 10.5h7.5v3H14" />
+      </g>
+    ),
+  },
+  raven: {
+    label: "Raven",
+    group: "Spooky",
+    d: (
+      <>
+        <path d="M4 18 8 16c-2-1-3-3-2-5 1.5-3 5-4.5 8-4l2-2.5 2.5.5 2.5 1.5-3 .5c.5 4-2 8-7 9z" />
+        <path d="M9 12c2 0 4 1 5 3M11 17v3.5M13 16.7v3.8" />
+        <circle cx="16.6" cy="6.3" r="0.5" />
+      </>
+    ),
+  },
+  "dead-tree": {
+    label: "Bare tree",
+    group: "Spooky",
+    d: <path d="M12 21V11M12 14 8 10l-2 1M8 10 7 6M12 11l4-4 3 1M16 7l-1-3M12 11 10 6M9 21h6" />,
+  },
+  syringe: {
+    label: "Syringe",
+    group: "Spooky",
+    d: <path d="m18 3 3 3M19.5 4.5 16 8M14 4l6 6M17 7l-9 9-3-3 9-9M7.5 16.5 3 21M11 10l1.5 1.5M9 12l1.5 1.5" />,
+  },
+  "voodoo-doll": {
+    label: "Voodoo doll",
+    group: "Spooky",
+    d: (
+      <>
+        <circle cx="12" cy="5.5" r="2.8" />
+        <path d="M9.8 8.6 5 10.5l.8 2 3.7-1V15l-2.3 5.5h3L12 17l1.8 3.5h3L14.5 15v-3.5l3.7 1 .8-2-4.8-1.9" />
+        <path d="M10.5 14h3M10.6 4.6l1 1M11.6 4.6l-1 1M14.6 4.6l4.2-2.2" />
+        <circle cx="19.6" cy="2.2" r="0.9" />
+      </>
+    ),
+  },
+  "genie-lamp": {
+    label: "Genie lamp",
+    group: "Fantasy",
+    d: (
+      <>
+        <path d="M5 13c0 2.5 3 4 7 4s6-1.5 7-3l3-4c-1.5-.3-3 .4-4 1.6-.6-.7-2-1.1-3-1.1H8.5L3 9c.8 2 2 3.5 2 4z" />
+        <path d="M10 10.5c0-1.6 1-2.5 2.5-2.5s2.5.9 2.5 2.5M12.5 8V6.5M10 17l-1 3h7l-1-3" />
+      </>
+    ),
+  },
+  teacup: {
+    label: "Teacup",
+    group: "Fantasy",
+    d: (
+      <>
+        <path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M3 21h16" />
+        <path d="M9 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4" />
+      </>
+    ),
+  },
+  trident: {
+    label: "Trident",
+    group: "Adventure",
+    d: <path d="M12 3v18M6 3v5a6 6 0 0 0 12 0V3M12 3l-1.5 2.5M12 3l1.5 2.5M10 21h4" />,
+  },
+  volcano: {
+    label: "Volcano",
+    group: "Adventure",
+    d: <path d="M3 20l6-9h6l6 9zM9 11l1.5 2 1.5-1 1.5 1.5L15 11M10 8c0-2 2-2 2-4M14 8c0-1.5 1.5-2 1.5-3.5" />,
+  },
+  duck: {
+    label: "Duck",
+    group: "Other",
+    d: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M5.7 9 3 10l2.9.7" />
+        <path d="M11 11.2c1.5 1.3 4.5 1.3 7-.7 1.5 1 2 2.5 2 4.5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5c0-1.4.6-2.6 1.6-3.4" />
+        <circle cx="9.5" cy="7.3" r="0.5" />
+      </>
+    ),
+  },
 };
 
 export const ROOM_ICON_GROUPS = [...new Set(Object.values(ROOM_ICONS).map((i) => i.group))];
