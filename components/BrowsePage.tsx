@@ -274,7 +274,9 @@ export default function BrowsePage({
     if (addDaysISO(start, 6) > lastBookable) start = addDaysISO(lastBookable, -6);
     return start < today ? today : start;
   })();
-  const strip = Array.from({ length: 7 }, (_, i) => addDaysISO(stripStart, i)).filter((d) => d <= lastBookable);
+  // Fourteen days from there: a phone shows the first seven, a laptop all of
+  // them (.bk-strip in globals.css).
+  const strip = Array.from({ length: 14 }, (_, i) => addDaysISO(stripStart, i)).filter((d) => d <= lastBookable);
 
   // A time's rooms, in name order. Sold out, on hold and too-few-left sessions
   // aren't offered — only counted — so the list is what can be booked.
@@ -486,11 +488,6 @@ export default function BrowsePage({
               </button>
             );
           })}
-        </div>
-        {/* On a laptop the strip and its Calendar button give way to the month,
-            always open beside the list (.bk-side-cal, globals.css). */}
-        <div className="bk-side-cal">
-          <MonthCalendar key={date.slice(0, 7)} value={date} min={today} max={lastBookable} today={today} onPick={pickDate} />
         </div>
       </div>
 
