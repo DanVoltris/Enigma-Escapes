@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import SingleSelect from "@/components/SingleSelect";
+import TimeSelect from "@/components/manager/TimeSelect";
 import { formatMoney } from "@/lib/format";
 import {
   voucherProblem,
@@ -370,25 +371,23 @@ export default function VoucherDetail({
           {timeOption === "range" && (
             <>
               <div className="field">
-                <label htmlFor="tfrom">Earliest start</label>
-                <input
-                  id="tfrom"
-                  type="time"
+                <label>Earliest start</label>
+                <TimeSelect
+                  ariaLabel="Earliest start"
                   value={timeFrom}
-                  onChange={(e) => {
-                    setTimeFrom(e.target.value);
+                  onChange={(t) => {
+                    setTimeFrom(t);
                     setSaved(false);
                   }}
                 />
               </div>
               <div className="field">
-                <label htmlFor="tto">Latest start</label>
-                <input
-                  id="tto"
-                  type="time"
+                <label>Latest start</label>
+                <TimeSelect
+                  ariaLabel="Latest start"
                   value={timeTo}
-                  onChange={(e) => {
-                    setTimeTo(e.target.value);
+                  onChange={(t) => {
+                    setTimeTo(t);
                     setSaved(false);
                   }}
                 />
@@ -525,8 +524,8 @@ export default function VoucherDetail({
             <input id="rd" type="date" value={rDate} onChange={(e) => setRDate(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="rt">Start time</label>
-            <input id="rt" type="time" value={rTime} onChange={(e) => setRTime(e.target.value)} />
+            <label>Start time</label>
+            <TimeSelect ariaLabel="Start time" value={rTime} onChange={setRTime} blankLabel="No time" />
           </div>
           <div className="field">
             <label>Experience</label>
