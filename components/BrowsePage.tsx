@@ -18,6 +18,7 @@ import {
 import { preTaxUnitCents } from "@/lib/pricing";
 import { useSiteConfig } from "@/lib/site-config";
 import type { Slot } from "@/lib/types";
+import { RoomIcon, ROOM_ICONS } from "@/lib/room-icons";
 
 export type ExperienceSummary = {
   id: string;
@@ -29,6 +30,7 @@ export type ExperienceSummary = {
   priceCents?: number;
   badgeBg?: string;
   badgeFg?: string;
+  icon?: string | null;
   availableFrom?: string | null;
   availableTo?: string | null;
 };
@@ -411,12 +413,18 @@ export default function BrowsePage({
     );
   };
 
-  const thumb = (slot: Pick<Slot, "imageUrl" | "badgeBg" | "roomName">) =>
-    slot.imageUrl ? (
+  // The room's picture in the list: its icon on its colour when it has one (the
+  // way customers spot a room at a glance), else its poster, else the colour.
+  const thumb = (slot: { imageUrl?: string | null; badgeBg?: string; badgeFg?: string; icon?: string | null }) =>
+    slot.icon && ROOM_ICONS[slot.icon] ? (
+      <span className="bk-thumb bk-thumb-icon" style={{ background: slot.badgeBg ?? "#0B2540", color: slot.badgeFg ?? "#FFFFFF" }} aria-hidden="true">
+        <RoomIcon name={slot.icon} size={26} />
+      </span>
+    ) : slot.imageUrl ? (
       // eslint-disable-next-line @next/next/no-img-element -- venue-uploaded poster
       <img src={slot.imageUrl} alt="" className="bk-thumb" />
     ) : (
-      <span className="bk-thumb" style={{ background: slot.badgeBg }} aria-hidden="true" />
+      <span className="bk-thumb" style={{ background: slot.badgeBg ?? "#0B2540" }} aria-hidden="true" />
     );
 
   return (
@@ -596,7 +604,7 @@ export default function BrowsePage({
               return (
                 <li key={`soon:${e.id}`} className="bk-row-wrap">
                   <button type="button" className="bk-row" onClick={() => pickDate(opens)}>
-                    <span className="bk-thumb" style={{ background: e.badgeBg ?? "#0B2540" }} aria-hidden="true" />
+                    {thumb(e)}
                     <span className="bk-row-text">
                       <span className="bk-row-name">{e.name}</span>
                       <span className="bk-row-meta">

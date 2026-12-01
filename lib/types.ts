@@ -50,6 +50,9 @@ export type Experience = {
   badgeBg: string;
   badgeFg: string;
   imageUrl: string | null; // poster image; when set, shown instead of the colour block
+  // A built-in icon (lib/room-icons.tsx) drawn on the colour block in the booking
+  // list; wins over the poster there. Null/absent = none. Migration 0024.
+  icon?: string | null;
   active: boolean;
   sort: number;
 };
@@ -81,6 +84,7 @@ export type Slot = {
   badgeBg: string;
   badgeFg: string;
   imageUrl: string | null;
+  icon: string | null;
   requestOnly: boolean; // starts within the request window — needs manager approval
   // Minutes of notice THIS slot needs, which can differ by weekday and time
   // of day (lib/request-window.ts). Sent so the site's wording matches the

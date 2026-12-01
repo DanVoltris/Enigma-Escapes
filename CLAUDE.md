@@ -474,6 +474,10 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   booking rules (minimum party, the 4-hour request rule, holds) are the same code as before.
   The strip holds fourteen days: a phone shows the first seven, a laptop (from 1024px) all of them across
   the full width, with title, view switch and location on one row above and the list full width below.
+  Each room can carry an **icon** (`experiences.icon`, migration 0024): staff pick one from the built-in
+  set in `lib/room-icons.tsx` on the room's page (Experiences → Icon), and the list draws it on the room's
+  badge colour, ahead of any poster. Keys are stored, so never rename one — only add. Drawn here, one
+  style, no outside artwork.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
