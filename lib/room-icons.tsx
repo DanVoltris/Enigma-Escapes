@@ -464,6 +464,160 @@ export const ROOM_ICONS: Record<string, Icon> = {
       </>
     ),
   },
+  // Second round of options for Enigma's rooms (2026-12).
+  owl: {
+    label: "Owl",
+    group: "Fantasy",
+    d: (
+      <>
+        <path d="M7 6.5c1.3-1 3-1.5 5-1.5s3.7.5 5 1.5V15a5 5 0 0 1-10 0zM7 6.5 6 3.5M17 6.5l1-3" />
+        <circle cx="9.6" cy="10" r="2" />
+        <circle cx="14.4" cy="10" r="2" />
+        <path d="M11.3 12.6 12 14l.7-1.4zM10 17.5h4" />
+      </>
+    ),
+  },
+  "crystal-ball": {
+    label: "Crystal ball",
+    group: "Fantasy",
+    d: (
+      <>
+        <circle cx="12" cy="10" r="6.5" />
+        <path d="M7.5 17.5h9l1.5 3.5H6zM9.3 7.8a3.2 3.2 0 0 1 2.7-1.6" />
+      </>
+    ),
+  },
+  wheelchair: {
+    label: "Wheelchair",
+    group: "Spooky",
+    d: (
+      <>
+        <circle cx="9.5" cy="16" r="4.5" />
+        <path d="M7 3v8h7l2.5 6H20M7 7h5" />
+      </>
+    ),
+  },
+  "hospital-bed": {
+    label: "Hospital bed",
+    group: "Spooky",
+    d: (
+      <>
+        <path d="M3 6v14M3 16h18v4M10 16v-6h8a3 3 0 0 1 3 3v3" />
+        <circle cx="6.5" cy="12.5" r="1.7" />
+      </>
+    ),
+  },
+  pill: {
+    label: "Pill",
+    group: "Spooky",
+    d: (
+      <g transform="rotate(-45 12 12)">
+        <rect x="4" y="8.5" width="16" height="7" rx="3.5" />
+        <path d="M12 8.5v7" />
+      </g>
+    ),
+  },
+  dagger: {
+    label: "Dagger",
+    group: "Mystery & heist",
+    d: (
+      <>
+        <path d="M12 2l2 3v9h-4V5zM7 14h10M12 14v4.5" />
+        <circle cx="12" cy="20" r="1.4" />
+      </>
+    ),
+  },
+  "fleur-de-lis": {
+    label: "Fleur-de-lis",
+    group: "Mystery & heist",
+    d: (
+      <path d="M12 3c-2 2.5-2 5.5 0 8 2-2.5 2-5.5 0-8zM11 11c-1-3-5-4-6.5-1.5S6 14 9 13M13 11c1-3 5-4 6.5-1.5S18 14 15 13M8 13h8M12 13v5M10 18l2 3 2-3" />
+    ),
+  },
+  "jester-hat": {
+    label: "Jester hat",
+    group: "Mystery & heist",
+    d: (
+      <>
+        <path d="M4.5 16 3.5 7l4.5 4 4-7 4 7 4.5-4-1 9zM4.5 16h15v3h-15z" />
+        <circle cx="3.5" cy="5.6" r="1.2" />
+        <circle cx="12" cy="2.6" r="1.2" />
+        <circle cx="20.5" cy="5.6" r="1.2" />
+      </>
+    ),
+  },
+  "pine-forest": {
+    label: "Forest",
+    group: "Spooky",
+    d: <path d="M8 3 3 13h3l-2.5 4h9L10 13h3zM8 17v4M17 6l-4 7h2.5l-2 4h7l-2-4H21zM17 17v4" />,
+  },
+  lantern: {
+    label: "Lantern",
+    group: "Spooky",
+    d: (
+      <path d="M12 2v2M9 4h6l1 2H8zM8 6l1 12h6l1-12M9 18v2h6v-2M12 10c-1 1.2-1 2.5 0 3.5 1-1 1-2.3 0-3.5z" />
+    ),
+  },
+  rabbit: {
+    label: "Rabbit",
+    group: "Fantasy",
+    d: (
+      <>
+        <path d="M9.5 9C8.5 5 8.5 2.5 10 2.5S11.5 5 11.2 9M12.8 9c-.3-4 0-6.5 1.5-6.5S15.5 5 14.5 9" />
+        <circle cx="12" cy="13.5" r="5" />
+        <circle cx="10" cy="13" r="0.6" />
+        <circle cx="14" cy="13" r="0.6" />
+        <path d="M11.3 15.4h1.4l-.7.8z" />
+      </>
+    ),
+  },
+  "top-hat": {
+    label: "Top hat",
+    group: "Fantasy",
+    d: <path d="M7 4h10v12H7zM3 16h18v2.5H3zM7 12.5h10" />,
+  },
+  "playing-card": {
+    label: "Playing card",
+    group: "Fantasy",
+    d: (
+      <>
+        <rect x="5" y="3" width="14" height="18" />
+        <path d="M12 15.5s-3.5-2.2-3.5-4.3A1.8 1.8 0 0 1 12 10a1.8 1.8 0 0 1 3.5 1.2c0 2.1-3.5 4.3-3.5 4.3zM7.5 5.5v2M16.5 16.5v2" />
+      </>
+    ),
+  },
+  "pocket-watch": {
+    label: "Pocket watch",
+    group: "Fantasy",
+    d: (
+      <>
+        <circle cx="12" cy="14" r="7" />
+        <path d="M12 7V5M10.5 3h3M12 14v-3.5M12 14l2.5 1.5" />
+      </>
+    ),
+  },
+  "palm-tree": {
+    label: "Palm tree",
+    group: "Adventure",
+    d: (
+      <path d="M12 21c0-4 .5-8 1.5-11M13.5 10C11 7 7 7 4 9M13.5 10c2-3 6-3.5 8-1.5M13.5 10c-1-3-4-5.5-7-5M13.5 10c1-3 4-5 7-4.5M7 21h10" />
+    ),
+  },
+  tiki: {
+    label: "Tiki mask",
+    group: "Adventure",
+    d: (
+      <>
+        <rect x="7" y="3" width="10" height="18" />
+        <path d="M7 6.5h10M9 9.5h2M13 9.5h2M12 10v4M9.5 16h5v2.5h-5z" />
+      </>
+    ),
+  },
+  torch: {
+    label: "Torch",
+    group: "Adventure",
+    d: <path d="M9 10h6l-1.5 3h-3zM12 13v8M12 2c2 2.5 3 4 3 5.5a3 3 0 0 1-6 0C9 6 10 4.5 12 2z" />,
+  },
 };
 
 export const ROOM_ICON_GROUPS = [...new Set(Object.values(ROOM_ICONS).map((i) => i.group))];
