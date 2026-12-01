@@ -5693,14 +5693,6 @@ textarea:focus {
   font-weight: 700;
   color: var(--bk-muted);
 }
-.site-theme .cart-button {
-  background: var(--bk-fill);
-  color: var(--bk-ink);
-  font-weight: 800;
-}
-.site-theme .cart-button:hover {
-  background: #e5e7eb;
-}
 @media (max-width: 640px) {
   .site-theme .container {
     padding-left: 16px;
