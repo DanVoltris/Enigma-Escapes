@@ -465,6 +465,15 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
 
 - White background, sharp corners (no border-radius anywhere), light sky blue accent
   (`--accent: #87cefa`), Source Sans 3 typeface. Tokens live in `app/globals.css`.
+- The customer site (`.site-theme`) uses Manrope (`--font-manrope`, `app/layout.tsx`), solid grey fills
+  (#f3f4f6 / #f7f8fa) instead of outlines and near-black ink #111827; the portal keeps Source Sans 3.
+  The booking page (`components/BrowsePage.tsx`, `.bk-*` in globals.css, design "C · Sharp",
+  2026-12) lists sessions **by start time** — customers know when they're free before they know which
+  room — with a By room switch, a location panel, a 7-day strip (one sky-blue line under today, no
+  busy dots) plus a month Calendar, and a dark bar to checkout once the cart holds something. The
+  booking rules (minimum party, the 4-hour request rule, holds) are the same code as before.
+  The strip holds fourteen days: a phone shows the first seven, a laptop (from 1024px) all of them across
+  the full width, with title, view switch and location on one row above and the list full width below.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

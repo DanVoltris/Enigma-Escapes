@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import DatePicker from "@/components/DatePicker";
-import FilterMenu, { type FilterItem } from "@/components/FilterMenu";
-import ProgressSteps from "@/components/ProgressSteps";
-import RoomBadge from "@/components/RoomBadge";
+import Link from "next/link";
 import { itemKey, useCart } from "@/lib/cart";
 import {
   addDaysISO,
@@ -13,14 +10,14 @@ import {
   formatDateLong,
   formatMoney,
   formatTime,
+  localeConfig,
   minutesInWords,
+  parseISODate,
   todayISO,
 } from "@/lib/format";
 import { preTaxUnitCents } from "@/lib/pricing";
 import { useSiteConfig } from "@/lib/site-config";
 import type { Slot } from "@/lib/types";
-
-const FILTER_ALL_LABEL = "Filter: all experiences";
 
 export type ExperienceSummary = {
   id: string;
@@ -35,17 +32,6 @@ export type ExperienceSummary = {
   availableFrom?: string | null;
   availableTo?: string | null;
 };
-
-// Location and experience are two facets combined with AND: a slot must be in
-// one of the selected locations (if any) AND be one of the selected experiences
-// (if any). Within a facet, multiple selections are OR. Empty facets match all.
-function passesFilters(slot: Slot, filters: string[]): boolean {
-  const locations = filters.filter((f) => f.startsWith("loc:")).map((f) => f.slice(4));
-  const rooms = filters.filter((f) => f.startsWith("room:")).map((f) => f.slice(5));
-  const locationOk = locations.length === 0 || locations.includes(slot.location);
-  const roomOk = rooms.length === 0 || rooms.includes(slot.roomId);
-  return locationOk && roomOk;
-}
 
 // The server page (app/(site)/page.tsx) renders this with the day's sessions and
 // the room list already loaded, so they show with the page instead of after a
@@ -69,7 +55,11 @@ export default function BrowsePage({
   const site = useSiteConfig(); // booking window + slot labels from Settings
 
   const [date, setDate] = useState(initialDate);
-  const [filters, setFilters] = useState<string[]>([]);
+  // One location at a time ("All" = every one), chosen from the slide-up panel.
+  const [location, setLocation] = useState<string>("All");
+  // Times first (most people know when, not which room), or rooms first.
+  const [view, setView] = useState<"time" | "room">("time");
+  const [sheet, setSheet] = useState<null | "loc" | "cal">(null);
   const [experiences, setExperiences] = useState<ExperienceSummary[]>(initialExperiences ?? []);
   const [slots, setSlots] = useState<Slot[] | null>(initialSlots);
   // The date the server already loaded. Its first lookup here happens in the
@@ -225,46 +215,9 @@ export default function BrowsePage({
     [shown]
   );
 
-  // Once a location is chosen, experiences at other locations no longer apply —
-  // drop them so a Northside filter can't keep showing a Downtown room.
-  const normalizeFilters = useCallback(
-    (fs: string[]): string[] => {
-      const selectedLocations = fs.filter((f) => f.startsWith("loc:")).map((f) => f.slice(4));
-      if (selectedLocations.length === 0) return fs;
-      return fs.filter((f) => {
-        if (!f.startsWith("room:")) return true;
-        const exp = experiences.find((e) => e.id === f.slice(5));
-        return !!exp && selectedLocations.includes(exp.location);
-      });
-    },
-    [experiences]
-  );
-
-  // Experiences shown are scoped to any selected locations, so you can't pick a
-  // room from a location you've filtered out.
-  const filterItems = useMemo<FilterItem[]>(() => {
-    const items: FilterItem[] = [];
-    if (locations.length > 1) {
-      items.push({ heading: "Locations" });
-      for (const loc of locations) items.push({ value: `loc:${loc}`, label: loc });
-    }
-    const selectedLocations = filters.filter((f) => f.startsWith("loc:")).map((f) => f.slice(4));
-    const scoped = selectedLocations.length
-      ? shown.filter((e) => selectedLocations.includes(e.location))
-      : shown;
-    items.push({ heading: "Experiences" });
-    for (const e of scoped) items.push({ value: `room:${e.id}`, label: e.name });
-    return items;
-  }, [shown, locations, filters]);
-
-  const toggleFilter = (value: string) =>
-    setFilters((fs) =>
-      normalizeFilters(fs.includes(value) ? fs.filter((v) => v !== value) : [...fs, value])
-    );
-
   const visibleSlots = useMemo(
-    () => (slots ?? []).filter((s) => passesFilters(s, filters)),
-    [slots, filters]
+    () => (slots ?? []).filter((s) => location === "All" || s.location === location),
+    [slots, location]
   );
 
   // Rooms that open after the day being shown — the Christmas rooms seen in
@@ -272,14 +225,11 @@ export default function BrowsePage({
   // page to their opening day, which is the first date they can be booked on.
   // Out beyond the booking window there is nothing to move to, so they wait.
   const upcoming = useMemo(() => {
-    const rooms = filters.filter((f) => f.startsWith("room:")).map((f) => f.slice(5));
-    const locations = filters.filter((f) => f.startsWith("loc:")).map((f) => f.slice(4));
     return experiences
       .filter((e) => e.availableFrom && e.availableFrom > date && e.availableFrom <= lastBookable)
-      .filter((e) => rooms.length === 0 || rooms.includes(e.id))
-      .filter((e) => locations.length === 0 || locations.includes(e.location))
+      .filter((e) => location === "All" || e.location === location)
       .sort((a, b) => (a.availableFrom ?? "").localeCompare(b.availableFrom ?? "") || a.name.localeCompare(b.name));
-  }, [experiences, date, lastBookable, filters]);
+  }, [experiences, date, lastBookable, location]);
 
 
   function toggleSlot(slot: Slot) {
@@ -311,381 +261,512 @@ export default function BrowsePage({
     router.push("/checkout");
   }
 
-  return (
-    <>
-      <ProgressSteps current={1} />
+  const pickDate = (d: string) => {
+    setDate(d);
+    setExpandedKey(null);
+    setSheet(null);
+  };
 
+  // Seven days from today while the chosen day is in the first week, so today
+  // stays in view; otherwise the chosen day sits third. Never past the window.
+  const stripStart = (() => {
+    let start = date <= addDaysISO(today, 6) ? today : addDaysISO(date, -2);
+    if (addDaysISO(start, 6) > lastBookable) start = addDaysISO(lastBookable, -6);
+    return start < today ? today : start;
+  })();
+  // Fourteen days from there: a phone shows the first seven, a laptop all of
+  // them (.bk-strip in globals.css).
+  const strip = Array.from({ length: 14 }, (_, i) => addDaysISO(stripStart, i)).filter((d) => d <= lastBookable);
+
+  // A time's rooms, in name order. Sold out, on hold and too-few-left sessions
+  // aren't offered — only counted — so the list is what can be booked.
+  const bookableSlot = (s: Slot) => s.remaining > 0 && s.remaining >= s.minParty;
+  const byTime = useMemo(() => {
+    const groups = new Map<string, Slot[]>();
+    for (const s of visibleSlots) groups.set(s.time, [...(groups.get(s.time) ?? []), s]);
+    return [...groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([time, list]) => ({ time, list: list.sort((a, b) => a.roomName.localeCompare(b.roomName)) }));
+  }, [visibleSlots]);
+  const byRoom = useMemo(() => {
+    const groups = new Map<string, Slot[]>();
+    for (const s of visibleSlots) groups.set(s.roomId, [...(groups.get(s.roomId) ?? []), s]);
+    return [...groups.values()]
+      .map((list) => list.sort((a, b) => a.time.localeCompare(b.time)))
+      .sort((a, b) => a[0].roomName.localeCompare(b[0].roomName));
+  }, [visibleSlots]);
+
+  const roomsAt = (loc: string) => shown.filter((e) => loc === "All" || e.location === loc).length;
+  const dateHeading = `${date === today ? "Today · " : ""}${parseISODate(date).toLocaleDateString(localeConfig().language, {
+    weekday: "short",
+    month: "long",
+    day: "numeric",
+  })}`;
+
+  // The players picker, request form and Continue for one session — the same
+  // booking rules as before, restyled.
+  const panelFor = (slot: Slot) => {
+    const key = itemKey(slot);
+    const stepMax = Math.min(slot.remaining, slot.maxParty);
+    return (
+      <div className="bk-panel">
+        {slot.description && <p className="bk-panel-desc">{slot.description}</p>}
+        <p className="bk-panel-meta">
+          {formatTime(slot.time)} · {slot.durationMinutes} min · {slot.location}
+          {slot.isPrivate ? " · private game" : ` · ${slot.remaining}/${slot.capacity} spots left`}
+        </p>
+        {slot.requestOnly && rfSentKey === key ? (
+          <div className="bk-request-sent">
+            <strong>Request sent.</strong> We&apos;ll text you at {rfPhone} — if it&apos;s a yes, the text has a link to
+            finish your booking.
+          </div>
+        ) : (
+          <>
+            {slot.requestOnly && (
+              <p className="bk-panel-note">
+                This game starts within {minutesInWords(slot.requestWindowMinutes)}, so it needs a quick staff
+                confirmation. Leave your details — no payment yet — and we&apos;ll text you within minutes.
+              </p>
+            )}
+            <div className="bk-players">
+              <span className="bk-players-label">
+                Players
+                <span>
+                  {formatMoney(unitCents(slot.priceCents))} each
+                  {pricingMode.taxInclusive ? ` + ${taxLabel}` : ""} · minimum {slot.minParty}
+                </span>
+              </span>
+              <div className="bk-stepper">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(slot.minParty, q - 1))}
+                  disabled={quantity <= slot.minParty}
+                  aria-label="Fewer players"
+                >
+                  −
+                </button>
+                <span>{quantity}</span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(stepMax, q + 1))}
+                  disabled={quantity >= stepMax}
+                  aria-label="More players"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            {slot.requestOnly ? (
+              <div className="bk-request">
+                {rfError && <div className="error-banner">{rfError}</div>}
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor={`rf-fn-${key}`}>First name</label>
+                    <input id={`rf-fn-${key}`} type="text" value={rfFirst} onChange={(e) => setRfFirst(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`rf-ln-${key}`}>Last name</label>
+                    <input id={`rf-ln-${key}`} type="text" value={rfLast} onChange={(e) => setRfLast(e.target.value)} />
+                  </div>
+                </div>
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor={`rf-ph-${key}`}>Mobile number</label>
+                    <input
+                      id={`rf-ph-${key}`}
+                      type="tel"
+                      value={rfPhone}
+                      onChange={(e) => setRfPhone(e.target.value)}
+                      placeholder="We text the yes/no here"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`rf-em-${key}`}>Email</label>
+                    <input id={`rf-em-${key}`} type="email" value={rfEmail} onChange={(e) => setRfEmail(e.target.value)} />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="bk-cta"
+                  onClick={() => sendRequest(slot)}
+                  disabled={rfBusy || !rfFirst.trim() || !rfLast.trim() || !rfPhone.trim() || !rfEmail.trim()}
+                >
+                  {rfBusy ? "Sending…" : "Send booking request"}
+                </button>
+              </div>
+            ) : (
+              <div className="bk-panel-foot">
+                <span className="bk-subtotal">
+                  {formatMoney(quantity * slot.priceCents)}
+                  <span>{pricingMode.taxInclusive ? "all in" : `+ ${taxLabel}`}</span>
+                </span>
+                <button type="button" className="bk-cta" onClick={() => continueToCheckout(slot)}>
+                  Continue
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const thumb = (slot: Pick<Slot, "imageUrl" | "badgeBg" | "roomName">) =>
+    slot.imageUrl ? (
+      // eslint-disable-next-line @next/next/no-img-element -- venue-uploaded poster
+      <img src={slot.imageUrl} alt="" className="bk-thumb" />
+    ) : (
+      <span className="bk-thumb" style={{ background: slot.badgeBg }} aria-hidden="true" />
+    );
+
+  return (
+    <div className="bk">
       {expiredNotice && (
-        <div className="error-banner">
+        <div className="error-banner bk-wide">
           Your booking hold expired, so your cart was cleared. Pick your time slots again to rebook.
         </div>
       )}
 
-      <h1 className="page-title">Browse availability</h1>
-      <p className="page-subtitle">Select an experience, date and time, then choose your booking options.</p>
+      <div className="bk-top">
+        <div className="bk-titlebar">
+          <h1 className="bk-title">Book a game</h1>
+          <div className="bk-seg" role="group" aria-label="Browse by">
+            <button type="button" className={view === "time" ? "on" : ""} aria-pressed={view === "time"} onClick={() => setView("time")}>
+              By time
+            </button>
+            <button type="button" className={view === "room" ? "on" : ""} aria-pressed={view === "room"} onClick={() => setView("room")}>
+              By room
+            </button>
+          </div>
+        </div>
 
-      <div className="browse-controls">
-        <FilterMenu
-          items={filterItems}
-          selected={filters}
-          onToggle={toggleFilter}
-          onClear={() => setFilters([])}
-          ariaLabel="Filter by location or experience"
-          allLabel={FILTER_ALL_LABEL}
-        />
+        {locations.length > 1 && (
+          <button type="button" className="bk-loc" onClick={() => setSheet("loc")} aria-haspopup="dialog">
+            <span className="bk-loc-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                <circle cx="12" cy="9.5" r="2.5" />
+              </svg>
+            </span>
+            <span className="bk-loc-text">
+              <span className="bk-label">Location</span>
+              <span className="bk-loc-value">{location === "All" ? "All locations" : location}</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+        )}
 
-        <DatePicker
-          value={date}
-          min={today}
-          max={lastBookable}
-          onChange={(d) => {
-            setDate(d);
-            setExpandedKey(null);
-          }}
-        />
-
-        <div className="day-nav">
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={() => {
-              setDate(today);
-              setExpandedKey(null);
-            }}
-          >
-            Today
+        <div className="bk-datebar">
+          <span className="bk-label">{dateHeading}</span>
+          <button type="button" className="bk-cal-btn" onClick={() => setSheet("cal")} aria-haspopup="dialog">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <line x1="8" y1="3" x2="8" y2="7" />
+              <line x1="16" y1="3" x2="16" y2="7" />
+            </svg>
+            Calendar
           </button>
-          <button
-            type="button"
-            className="btn btn-outline"
-            disabled={date <= today}
-            onClick={() => {
-              setDate(addDaysISO(date, -1));
-              setExpandedKey(null);
-            }}
-          >
-            ← Prev
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline"
-            disabled={date >= lastBookable}
-            onClick={() => {
-              setDate(addDaysISO(date, 1));
-              setExpandedKey(null);
-            }}
-          >
-            Next →
-          </button>
+        </div>
+        <div className="bk-strip" role="group" aria-label="Date">
+          {strip.map((d) => {
+            const b = dateBadgeParts(d);
+            return (
+              <button
+                key={d}
+                type="button"
+                className={`bk-day${d === date ? " on" : ""}`}
+                aria-pressed={d === date}
+                aria-label={formatDateLong(d)}
+                onClick={() => pickDate(d)}
+              >
+                <span className="bk-day-dow">{d === today ? "Today" : b.weekday.charAt(0) + b.weekday.slice(1).toLowerCase()}</span>
+                <span className="bk-day-num">{b.day}</span>
+                <span className={`bk-day-mark${d === today ? " today" : ""}`} />
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <h2 className="day-heading">{date === today ? "Today" : formatDateLong(date)}</h2>
-
+      <div className="bk-main">
       {error && (
         <div className="empty-state">
           <p className="error-banner">{error}</p>
-          <button type="button" className="btn" onClick={loadSlots}>
+          <button type="button" className="bk-cta" onClick={loadSlots}>
             Try again
           </button>
         </div>
       )}
-      {!error && slots === null && <p className="empty-state">Loading availability…</p>}
+      {!error && slots === null && <p className="empty-state">Loading times…</p>}
       {!error && slots !== null && visibleSlots.length === 0 && upcoming.length === 0 && (
-        <p className="empty-state">No time slots available for this selection. Try another date.</p>
-      )}
-      {!error && slots !== null && visibleSlots.length === 0 && upcoming.length > 0 && (
-        <p className="empty-state">
-          Nothing running on this date{filters.length > 0 ? " for this selection" : ""} — but these open soon.
-        </p>
+        <p className="empty-state">Nothing free on this day{location !== "All" ? ` at ${location}` : ""}. Try another date.</p>
       )}
 
-      {upcoming.length > 0 && (
-        <ul className="slot-list">
-          {upcoming.map((e) => {
-            const opens = e.availableFrom as string;
-            const badge = dateBadgeParts(opens);
-            return (
-              <li key={`soon:${e.id}`}>
-                <div className="slot-row is-upcoming">
-                  <div className="slot-time">
-                    {badge.day}
-                    <span className="period">{badge.month}</span>
-                  </div>
-                  <RoomBadge name={e.name} bg={e.badgeBg ?? "#0B2540"} fg={e.badgeFg ?? "#ffffff"} />
-                  <div className="slot-info">
-                    <div className="slot-name">
-                      {e.name} — {e.location}
-                    </div>
-                    <div className="slot-tagline">{e.tagline}</div>
-                  </div>
-                  {e.priceCents != null && (
-                    <div className="slot-price">
-                      <span className="label">From</span>
-                      <span className="amount">{formatMoney(unitCents(e.priceCents))}</span>
-                      <span className="label">{pricingMode.taxInclusive ? `each + ${taxLabel}` : "each"}</span>
-                    </div>
-                  )}
-                  <div className="slot-action">
-                    <button
-                      type="button"
-                      className="btn btn-block btn-outline"
-                      onClick={() => {
-                        setDate(opens);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                    >
-                      Opens {formatDateLong(opens)}
-                    </button>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <ul className="slot-list">
-        {visibleSlots.map((slot) => {
-          const key = itemKey(slot);
-          const soldOut = slot.remaining === 0;
-          // Nothing left, but only because someone else is mid-request for it.
-          // Worth saying so: it may come back in half an hour if they don't
-          // confirm, which "Sold out" would wrongly rule out.
-          const onHold = soldOut && slot.heldSeats > 0;
-          // Fewer spots left than this experience's minimum party — can't be booked.
-          const belowMin = !soldOut && slot.remaining < slot.minParty;
-          const bookable = !soldOut && !belowMin;
-          const stepMax = Math.min(slot.remaining, slot.maxParty);
-          const expanded = expandedKey === key;
-          const [timePart, period] = formatTime(slot.time).split(" ");
-          const badge = dateBadgeParts(slot.date);
-
+      {!error && view === "time" &&
+        byTime.map(({ time, list }) => {
+          const free = list.filter(bookableSlot);
+          const full = list.length - free.length;
+          if (free.length === 0) return null;
           return (
-            <li key={key}>
-              <div className="slot-row">
-                <div className="slot-time">
-                  {timePart}
-                  <span className="period">{period}</span>
-                </div>
-                <RoomBadge name={slot.roomName} bg={slot.badgeBg} fg={slot.badgeFg} />
-                <div className="slot-info">
-                  <div className="slot-name">
-                    {slot.roomName} — {slot.location}
-                  </div>
-                  <div className="slot-tagline">{slot.tagline}</div>
-                </div>
-                <div className="slot-price">
-                  <span className="label">{site.availableLabel}</span>
-                  <span className="amount">{formatMoney(unitCents(slot.priceCents))}</span>
-                  <span className="label">{pricingMode.taxInclusive ? `each + ${taxLabel}` : "each"}</span>
-                </div>
-                <div className="slot-action">
-                  {onHold ? (
-                    <button
-                      type="button"
-                      className="btn btn-block btn-sold-out"
-                      disabled
-                      title="Someone is confirming this time right now. If they don't take it, it comes back within half an hour."
-                    >
-                      On hold
-                    </button>
-                  ) : soldOut ? (
-                    <button type="button" className="btn btn-block btn-sold-out" disabled>
-                      {site.soldOutLabel}
-                    </button>
-                  ) : belowMin ? (
-                    <button
-                      type="button"
-                      className="btn btn-block btn-sold-out"
-                      disabled
-                      title={`Bookings need at least ${slot.minParty} players and only ${slot.remaining} spot(s) remain.`}
-                    >
-                      Only {slot.remaining} left
-                    </button>
-                  ) : (
-                    <button type="button" className="btn btn-block" onClick={() => toggleSlot(slot)}>
-                      {expanded ? "Selected ▾" : slot.requestOnly ? "Request booking ▾" : `${site.availableLabel} ▾`}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {expanded && bookable && (
-                <div className="booking-panel">
-                  <div
-                    className="panel-poster"
-                    style={
-                      slot.imageUrl
-                        ? { padding: 0, color: "#fff" }
-                        : { background: slot.badgeBg, color: slot.badgeFg }
-                    }
-                  >
-                    {slot.imageUrl && (
-                      <img src={slot.imageUrl} alt={slot.roomName} className="panel-poster-img" />
-                    )}
-                    <span className="date-badge">
-                      <span className="weekday">{badge.weekday}</span>
-                      <span className="day">{badge.day}</span>
-                      <span className="month">{badge.month}</span>
-                    </span>
-                    {!slot.imageUrl && <span className="poster-title">{slot.roomName}</span>}
-                  </div>
-                  <div className="panel-body">
-                    <h3 className="panel-title">
-                      {slot.roomName} — {slot.location}
-                    </h3>
-                    <div className="panel-meta">
-                      <span>{formatTime(slot.time)}</span>
-                      <span>{slot.durationMinutes} minutes</span>
-                      <span>
-                        {slot.remaining}/{slot.capacity} available
-                      </span>
-                      {slot.isPrivate && <span>Private — one group per session</span>}
-                    </div>
-                    <p className="panel-description">{slot.description}</p>
-                    {slot.requestOnly && rfSentKey === key ? (
-                      <div className="request-sent">
-                        <h4>Request sent! 🎉</h4>
-                        <p>
-                          We&apos;ll review it right away and text you at <strong>{rfPhone}</strong> — if it&apos;s a
-                          yes, the text has a link to finish your booking.
-                        </p>
-                      </div>
-                    ) : slot.requestOnly ? (
-                      <div className="request-form">
-                        <p className="request-note">
-                          This session starts within {minutesInWords(slot.requestWindowMinutes)}, so it needs a quick
-                          staff confirmation. Leave your
-                          details — no payment yet — and we&apos;ll text you within minutes.
-                        </p>
-                        <div className="panel-controls" style={{ borderTop: "none", paddingTop: 0 }}>
-                          <span className="quantity-label">
-                            Guests
-                            <span className="unit-price">
-                              {formatMoney(unitCents(slot.priceCents))} each
-                          {pricingMode.taxInclusive
-                            ? ` + ${taxLabel} (${formatMoney(slot.priceCents)} all in)`
-                            : ""}{" "}
-                          · minimum {slot.minParty}
-                            </span>
+            <section key={time} className="bk-slot">
+              <h2 className="bk-slot-head">
+                <span>{formatTime(time)}</span>
+                <span className="bk-slot-note">
+                  {free.length} {free.length === 1 ? "room" : "rooms"} free{full ? ` · ${full} full` : ""}
+                </span>
+              </h2>
+              <ul className="bk-rows">
+                {free.map((slot) => {
+                  const key = itemKey(slot);
+                  const open = expandedKey === key;
+                  return (
+                    <li key={key} className={`bk-row-wrap${open ? " open" : ""}`}>
+                      <button type="button" className="bk-row" aria-expanded={open} onClick={() => toggleSlot(slot)}>
+                        {thumb(slot)}
+                        <span className="bk-row-text">
+                          <span className="bk-row-name">{slot.roomName}</span>
+                          <span className="bk-row-meta">
+                            {slot.location}
+                            {slot.tagline ? ` · ${slot.tagline}` : ""}
                           </span>
-                          <div className="stepper">
-                            <button
-                              type="button"
-                              onClick={() => setQuantity((q) => Math.max(slot.minParty, q - 1))}
-                              disabled={quantity <= slot.minParty}
-                              aria-label="Decrease quantity"
-                            >
-                              −
-                            </button>
-                            <span className="value">{quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => setQuantity((q) => Math.min(Math.min(slot.remaining, slot.maxParty), q + 1))}
-                              disabled={quantity >= Math.min(slot.remaining, slot.maxParty)}
-                              aria-label="Increase quantity"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                        {rfError && <div className="error-banner">{rfError}</div>}
-                        <div className="field-row">
-                          <div className="field">
-                            <label htmlFor={`rf-fn-${key}`}>
-                              First name <span className="req">*</span>
-                            </label>
-                            <input id={`rf-fn-${key}`} type="text" value={rfFirst} onChange={(e) => setRfFirst(e.target.value)} />
-                          </div>
-                          <div className="field">
-                            <label htmlFor={`rf-ln-${key}`}>
-                              Last name <span className="req">*</span>
-                            </label>
-                            <input id={`rf-ln-${key}`} type="text" value={rfLast} onChange={(e) => setRfLast(e.target.value)} />
-                          </div>
-                        </div>
-                        <div className="field-row">
-                          <div className="field">
-                            <label htmlFor={`rf-ph-${key}`}>
-                              Mobile number <span className="req">*</span>
-                            </label>
-                            <input
-                              id={`rf-ph-${key}`}
-                              type="tel"
-                              value={rfPhone}
-                              onChange={(e) => setRfPhone(e.target.value)}
-                              placeholder="We text the yes/no here"
-                            />
-                          </div>
-                          <div className="field">
-                            <label htmlFor={`rf-em-${key}`}>
-                              Email <span className="req">*</span>
-                            </label>
-                            <input id={`rf-em-${key}`} type="email" value={rfEmail} onChange={(e) => setRfEmail(e.target.value)} />
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn panel-continue"
-                          onClick={() => sendRequest(slot)}
-                          disabled={
-                            rfBusy || !rfFirst.trim() || !rfLast.trim() || !rfPhone.trim() || !rfEmail.trim()
-                          }
-                        >
-                          {rfBusy ? "Sending…" : "Send booking request"}
-                        </button>
-                      </div>
-                    ) : (
-                    <div className="panel-controls">
-                      <span className="quantity-label">
-                        Quantity
-                        <span className="unit-price">
-                          {formatMoney(unitCents(slot.priceCents))} each
-                          {pricingMode.taxInclusive
-                            ? ` + ${taxLabel} (${formatMoney(slot.priceCents)} all in)`
-                            : ""}{" "}
-                          · minimum {slot.minParty}
                         </span>
-                      </span>
-                      <div className="stepper">
-                        <button
-                          type="button"
-                          onClick={() => setQuantity((q) => Math.max(slot.minParty, q - 1))}
-                          disabled={quantity <= slot.minParty}
-                          aria-label="Decrease quantity"
-                        >
-                          −
-                        </button>
-                        <span className="value">{quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => setQuantity((q) => Math.min(stepMax, q + 1))}
-                          disabled={quantity >= stepMax}
-                          aria-label="Increase quantity"
-                        >
-                          +
-                        </button>
-                      </div>
-                      <span className="panel-subtotal">
-                        Subtotal
-                        <span className="amount">{formatMoney(quantity * slot.priceCents)}</span>
-                      </span>
-                      <button type="button" className="btn panel-continue" onClick={() => continueToCheckout(slot)}>
-                        Continue
+                        <span className={`bk-book${open ? " on" : ""}`}>{open ? "Close" : slot.requestOnly ? "Request" : "Book"}</span>
                       </button>
-                    </div>
-                    )}
-                  </div>
-                  <button type="button" className="panel-close" onClick={() => setExpandedKey(null)} aria-label="Close">
-                    ×
-                  </button>
-                </div>
-              )}
-            </li>
+                      {open && panelFor(slot)}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           );
         })}
-      </ul>
-    </>
+
+      {!error && view === "room" &&
+        byRoom.map((list) => {
+          const room = list[0];
+          const openSlot = list.find((s) => itemKey(s) === expandedKey);
+          return (
+            <section key={room.roomId} className="bk-room">
+              <div className="bk-room-head">
+                {thumb(room)}
+                <span className="bk-row-text">
+                  <span className="bk-row-name">{room.roomName}</span>
+                  <span className="bk-row-meta">
+                    {room.location}
+                    {room.tagline ? ` · ${room.tagline}` : ""}
+                  </span>
+                </span>
+                <span className="bk-room-price">{formatMoney(unitCents(room.priceCents))}</span>
+              </div>
+              <div className="bk-times">
+                {list.map((slot) => {
+                  const ok = bookableSlot(slot);
+                  const on = itemKey(slot) === expandedKey;
+                  return (
+                    <button
+                      key={slot.time}
+                      type="button"
+                      className={`bk-time${on ? " on" : ""}`}
+                      disabled={!ok}
+                      onClick={() => toggleSlot(slot)}
+                      aria-pressed={on}
+                    >
+                      {formatTime(slot.time)}
+                      {!ok && <span className="bk-time-full">{slot.remaining > 0 && slot.heldSeats > 0 ? "On hold" : site.soldOutLabel}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              {openSlot && panelFor(openSlot)}
+            </section>
+          );
+        })}
+
+      {upcoming.length > 0 && (
+        <section className="bk-slot">
+          <h2 className="bk-slot-head">
+            <span>Opening soon</span>
+          </h2>
+          <ul className="bk-rows">
+            {upcoming.map((e) => {
+              const opens = e.availableFrom as string;
+              return (
+                <li key={`soon:${e.id}`} className="bk-row-wrap">
+                  <button type="button" className="bk-row" onClick={() => pickDate(opens)}>
+                    <span className="bk-thumb" style={{ background: e.badgeBg ?? "#0B2540" }} aria-hidden="true" />
+                    <span className="bk-row-text">
+                      <span className="bk-row-name">{e.name}</span>
+                      <span className="bk-row-meta">
+                        {e.location}
+                        {e.tagline ? ` · ${e.tagline}` : ""}
+                      </span>
+                    </span>
+                    <span className="bk-book">Opens {formatDateLong(opens)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      </div>
+
+      {hydrated && items.length > 0 && (
+        <div className="bk-cartbar">
+          <span className="bk-cartbar-text">
+            <strong>
+              {items.length} {items.length === 1 ? "game" : "games"} in your booking
+            </strong>
+            <span>Held while you check out</span>
+          </span>
+          <Link href="/checkout" className="bk-cta">
+            Checkout
+          </Link>
+        </div>
+      )}
+
+      {sheet === "loc" && (
+        <Sheet title="Choose a location" onClose={() => setSheet(null)}>
+          {["All", ...locations].map((loc) => {
+            const on = location === loc;
+            const n = roomsAt(loc);
+            return (
+              <button
+                key={loc}
+                type="button"
+                className={`bk-option${on ? " on" : ""}`}
+                aria-pressed={on}
+                onClick={() => {
+                  setLocation(loc);
+                  setExpandedKey(null);
+                  setSheet(null);
+                }}
+              >
+                <span className="bk-option-text">
+                  <span className="bk-option-name">{loc === "All" ? "All locations" : loc}</span>
+                  <span className="bk-option-sub">
+                    {n} {n === 1 ? "room" : "rooms"}
+                    {loc === "All" ? ` at ${locations.length} locations` : ""}
+                  </span>
+                </span>
+                <span className="bk-check" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                    <polyline points="5 12 10 17 19 7" />
+                  </svg>
+                </span>
+              </button>
+            );
+          })}
+        </Sheet>
+      )}
+
+      {sheet === "cal" && (
+        <Sheet title="Pick a date" onClose={() => setSheet(null)}>
+          <MonthCalendar value={date} min={today} max={lastBookable} today={today} onPick={pickDate} />
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+// A panel that rises from the bottom on a phone and sits centred on a computer.
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="bk-sheet-backdrop" onClick={onClose}>
+      <div className="bk-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="bk-sheet-head">
+          <h2>{title}</h2>
+          <button type="button" className="bk-sheet-close" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div className="bk-sheet-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// A month at a time, bookable days only, today marked with the sky-blue line.
+function MonthCalendar({
+  value,
+  min,
+  max,
+  today,
+  onPick,
+}: {
+  value: string;
+  min: string;
+  max: string;
+  today: string;
+  onPick: (d: string) => void;
+}) {
+  const start = parseISODate(value);
+  const [year, setYear] = useState(start.getFullYear());
+  const [month, setMonth] = useState(start.getMonth());
+  const firstDay = localeConfig().firstDay; // 0 = Sunday, 1 = Monday
+  const lang = localeConfig().language;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const iso = (d: number) => `${year}-${pad(month + 1)}-${pad(d)}`;
+  const monthKey = `${year}-${pad(month + 1)}`;
+  const canPrev = monthKey > min.slice(0, 7);
+  const canNext = monthKey < max.slice(0, 7);
+  const shift = (delta: number) => {
+    const m = month + delta;
+    setYear(year + Math.floor(m / 12));
+    setMonth(((m % 12) + 12) % 12);
+  };
+  const lead = (new Date(year, month, 1).getDay() - firstDay + 7) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  const heads = Array.from({ length: 7 }, (_, i) =>
+    new Date(2023, 0, 1 + ((i + firstDay) % 7)).toLocaleDateString(lang, { weekday: "narrow" })
+  );
+  return (
+    <div className="bk-month">
+      <div className="bk-month-nav">
+        <button type="button" onClick={() => shift(-1)} disabled={!canPrev} aria-label="Previous month">
+          ‹
+        </button>
+        <span>{new Date(year, month, 1).toLocaleDateString(lang, { month: "long", year: "numeric" })}</span>
+        <button type="button" onClick={() => shift(1)} disabled={!canNext} aria-label="Next month">
+          ›
+        </button>
+      </div>
+      <div className="bk-month-grid">
+        {heads.map((h, i) => (
+          <span key={`h${i}`} className="bk-month-head">
+            {h}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`b${i}`} />
+        ))}
+        {Array.from({ length: days }, (_, i) => {
+          const d = iso(i + 1);
+          const off = d < min || d > max;
+          return (
+            <button
+              key={d}
+              type="button"
+              className={`bk-month-day${d === value ? " on" : ""}`}
+              disabled={off}
+              onClick={() => onPick(d)}
+            >
+              {i + 1}
+              <span className={`bk-day-mark${d === today ? " today" : ""}`} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
