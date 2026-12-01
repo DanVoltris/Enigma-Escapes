@@ -19,7 +19,20 @@ type Day = {
   custom: boolean;
 };
 
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Picked, not typed. Safari (every iPad) builds a typed time a keystroke at a
+// time, and a re-render between keystrokes wiped the minutes: 7:15 went in as
+// 7:00, so it was refused as "already on this day" or the wrong time was added.
+function hourLabel(h: number): string {
+  if (h === 0) return "12 AM";
+  if (h < 12) return `${h} AM`;
+  if (h === 12) return "12 PM";
+  return `${h - 12} PM`;
+}
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h).padStart(2, "0"), label: hourLabel(h) }));
+const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0")).map((m) => ({
+  value: m,
+  label: `:${m}`,
+}));
 
 // Change what one room runs on one date, without touching that weekday.
 //
@@ -43,7 +56,8 @@ export default function DayTimes({
   const [date, setDate] = useState(initialDate ?? today);
   const [day, setDay] = useState<Day | null>(null);
   const [times, setTimes] = useState<string[]>([]);
-  const [adding, setAdding] = useState("");
+  const [addHour, setAddHour] = useState("19");
+  const [addMinute, setAddMinute] = useState("00");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -94,18 +108,13 @@ export default function DayTimes({
   const dirty = day ? times.join() !== day.times.join() : false;
 
   function addTime() {
-    const t = adding.trim();
-    if (!TIME_RE.test(t)) {
-      setError("Enter a start time as HH:MM on the 24-hour clock — 16:30 for 4:30 PM.");
-      return;
-    }
+    const t = `${addHour}:${addMinute}`;
     if (times.includes(t)) {
       setError(`${formatTime(t)} is already on this day.`);
       return;
     }
     setError(null);
     setTimes([...times, t].sort());
-    setAdding("");
   }
 
   async function save(clear = false) {
@@ -239,20 +248,12 @@ export default function DayTimes({
           )}
 
           <div className="mgr-inline-form" style={{ marginTop: 12 }}>
-            <div className="field" style={{ maxWidth: 150 }}>
-              <label htmlFor="dt-add">Add a start time</label>
-              <input
-                id="dt-add"
-                type="time"
-                value={adding}
-                onChange={(e) => setAdding(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addTime();
-                  }
-                }}
-              />
+            <div className="field">
+              <label id="dt-add-label">Add a start time</label>
+              <div style={{ display: "flex", gap: 6 }}>
+                <SingleSelect ariaLabel="Hour" value={addHour} onChange={setAddHour} options={HOURS} />
+                <SingleSelect ariaLabel="Minute" value={addMinute} onChange={setAddMinute} options={MINUTES} />
+              </div>
             </div>
             <button type="button" className="btn btn-outline" onClick={addTime} disabled={busy}>
               Add
