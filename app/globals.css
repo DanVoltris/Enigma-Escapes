@@ -7206,3 +7206,19 @@ textarea:focus {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Three- and four-letter short names (SOS, BOC, ACS) fit the same square. */
+.room-badge.room-badge-long {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.cal-room-head .room-badge.room-badge-long {
+  font-size: 10px;
+}
+/* Settings → Store hours: a colour per location. */
+.loc-colors { display: flex; flex-direction: column; gap: 10px; }
+.loc-color-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.loc-color-name { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.loc-color-name .room-badge { width: 36px; height: 36px; font-size: 12px; }
+.loc-color-swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+.loc-swatch { width: 34px; height: 34px; border: 0; cursor: pointer; }
+.loc-swatch.on { outline: 3px solid #111827; outline-offset: 2px; }

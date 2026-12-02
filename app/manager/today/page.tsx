@@ -3,7 +3,7 @@ import TodayBoard, { type TodayRow } from "@/components/manager/TodayBoard";
 import { allowedLocations, hasPermission, requirePermission } from "@/lib/auth";
 import { bookingsForDate } from "@/lib/db";
 import { formatDateLong, isValidISODate, nowMinutesInBusinessTZ, todayISO } from "@/lib/format";
-import { roomIconMap } from "@/lib/experiences";
+import { portalBadges } from "@/lib/portal-badges";
 import { listAllLocations } from "@/lib/hours";
 import { outstandingCents } from "@/lib/pricing";
 import { terminalConfigured } from "@/lib/stripe-terminal";
@@ -35,7 +35,7 @@ export default async function TodayPage({
   const locations = scope ? allLocations.filter((l) => scope.includes(l)) : allLocations;
   const loc = rawLoc && locations.includes(rawLoc) ? rawLoc : null;
 
-  const [bookings, icons] = await Promise.all([bookingsForDate(date), roomIconMap()]);
+  const [bookings, badge] = await Promise.all([bookingsForDate(date), portalBadges()]);
   const rows: TodayRow[] = [];
   for (const b of bookings) {
     if (b.status === "cancelled") continue;
@@ -51,9 +51,9 @@ export default async function TodayPage({
         location: item.location,
         durationMinutes: item.durationMinutes,
         quantity: item.quantity,
-        badgeBg: item.badgeBg ?? "#0B2540",
-        badgeFg: item.badgeFg ?? "#fff",
-        icon: icons.get(item.roomId) ?? null,
+        badgeBg: badge(item.roomId, item.roomName, item.location).bg,
+        badgeFg: badge(item.roomId, item.roomName, item.location).fg,
+        label: badge(item.roomId, item.roomName, item.location).label,
         customerName: `${b.customer.firstName} ${b.customer.lastName}`.trim(),
         phone: b.customer.phone,
         email: b.customer.email,

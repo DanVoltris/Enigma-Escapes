@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import CustomerTabs, { type Payment, type Promo, type Purchase, type Tax } from "@/components/manager/CustomerTabs";
 import { getManualCustomer, isImportedBooking, itemisedLegacy } from "@/lib/customers";
 import { listBookingsForEmail } from "@/lib/db";
+import { portalBadges } from "@/lib/portal-badges";
 import { listExperiences } from "@/lib/experiences";
 import { formatDateLong, formatMoney, formatTime, formatTimestamp } from "@/lib/format";
 
@@ -31,6 +32,7 @@ export default async function ManagerCustomerDetail({
     listExperiences(),
     getManualCustomer(email),
   ]);
+  const badge = await portalBadges();
   // A location-limited account sees this person's bookings at its own
   // locations only, the same cut the Customers list makes — every booking here
   // is a link to its page.
@@ -100,10 +102,11 @@ export default async function ManagerCustomerDetail({
       bookingId: b.id,
       reference: b.reference,
       roomName: i.roomName,
-      imageUrl: expMap.get(i.roomId)?.imageUrl ?? null,
-      icon: expMap.get(i.roomId)?.icon ?? null,
-      badgeBg: i.badgeBg,
-      badgeFg: i.badgeFg,
+      imageUrl: null,
+      icon: null,
+      badgeBg: badge(i.roomId, i.roomName, i.location).bg,
+      badgeFg: badge(i.roomId, i.roomName, i.location).fg,
+      label: badge(i.roomId, i.roomName, i.location).label,
       when: `${formatDateLong(i.date)} · ${formatTime(i.time)}`,
       duration: `${i.durationMinutes} min`,
       quantity: i.quantity,
