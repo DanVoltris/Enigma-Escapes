@@ -17,6 +17,8 @@ const CACHED_SETTINGS = new Set([
   "booking_policies",
   "pricing_mode",
   "rewards",
+  // Room badge colours in the portal; read on most portal pages.
+  "location_colors",
 ]);
 
 // Writes to these change what /api/availability would answer.

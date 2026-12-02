@@ -100,6 +100,7 @@ export default function ExperienceForm({
   );
   const [imageUrl, setImageUrl] = useState<string | null>(initial?.imageUrl ?? null);
   const [icon, setIcon] = useState<string>(initial?.icon ?? "");
+  const [abbrev, setAbbrev] = useState<string>(initial?.abbrev ?? "");
   const [active, setActive] = useState(initial?.active ?? true);
   // A seasonal room (the Christmas rooms) only runs between two dates. Blank at
   // both ends is every other room: on sale whenever it is switched on.
@@ -170,6 +171,8 @@ export default function ExperienceForm({
         // Sent only when there is one to save or clear, so a venue without
         // migration 0024 can still save rooms.
         ...(posterMode === "icon" || initial?.icon ? { icon: posterMode === "icon" ? icon || null : null } : {}),
+        // Likewise only sent when set or cleared (migration 0025).
+        ...(abbrev.trim() || initial?.abbrev ? { abbrev: abbrev.trim() } : {}),
         active,
         availableFrom: availableFrom || null,
         availableTo: availableTo || null,
@@ -450,6 +453,23 @@ export default function ExperienceForm({
       </div>
 
       <DatedTimes value={periods} onChange={setPeriods} />
+
+      <h3>In the staff portal</h3>
+      <div className="field" style={{ maxWidth: 260 }}>
+        <label htmlFor="exp-abbrev">Short name</label>
+        <input
+          id="exp-abbrev"
+          type="text"
+          value={abbrev}
+          maxLength={4}
+          onChange={(e) => setAbbrev(e.target.value.toUpperCase().replace(/[^A-Z0-9&]/g, ""))}
+          placeholder="e.g. SOS"
+        />
+        <p className="field-hint">
+          Up to 4 letters, shown on the room&apos;s badge across the portal on its location&apos;s colour (Settings →
+          Store hours). Blank uses its initials.
+        </p>
+      </div>
 
       <h3>Poster</h3>
       <p style={{ color: "var(--text-secondary)", marginBottom: 14, marginTop: -8 }}>

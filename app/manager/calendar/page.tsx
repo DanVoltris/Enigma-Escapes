@@ -1,3 +1,4 @@
+import { portalBadges } from "@/lib/portal-badges";
 import BoardPage from "@/components/manager/BoardPage";
 import Link from "@/components/IntentLink";
 import { allowedLocations, hasPermission, requirePermission } from "@/lib/auth";
@@ -92,14 +93,15 @@ export default async function ManagerCalendar({
   }
   for (const key in sessionsByKey) sessionsByKey[key].sort((a, b) => a.name.localeCompare(b.name));
 
+  const badge = await portalBadges();
   const gridExperiences = experiences.map((e) => ({
     id: e.id,
     name: e.name,
     location: e.location,
     capacity: e.capacity,
-    badgeBg: e.badgeBg,
-    badgeFg: e.badgeFg,
-    icon: e.icon ?? null,
+    badgeBg: badge(e.id, e.name, e.location).bg,
+    badgeFg: badge(e.id, e.name, e.location).fg,
+    label: badge(e.id, e.name, e.location).label,
     times: timesById.get(e.id) ?? [],
   }));
 

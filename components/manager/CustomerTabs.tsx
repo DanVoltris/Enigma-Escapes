@@ -11,6 +11,7 @@ export type Purchase = {
   roomName: string;
   imageUrl: string | null;
   icon?: string | null;
+  label?: string;
   badgeBg: string;
   badgeFg: string;
   when: string;
@@ -81,7 +82,7 @@ export default function CustomerTabs({ purchases, payments, taxes, promos }: Pro
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="cust-thumb" src={p.imageUrl} alt="" />
                 ) : (
-                  <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} icon={p.icon} />
+                  <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} icon={p.icon} label={p.label} />
                 )}
                 <div className="cust-purchase-main">
                   <Link href={`/manager/bookings/${p.bookingId}`} className="cust-purchase-name">

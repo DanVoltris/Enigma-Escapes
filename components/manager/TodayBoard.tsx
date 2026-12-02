@@ -21,6 +21,7 @@ export type TodayRow = {
   badgeBg: string;
   badgeFg: string;
   icon?: string | null;
+  label?: string;
   customerName: string;
   phone: string;
   email: string;
@@ -161,7 +162,7 @@ export default function TodayBoard({
                   aria-expanded={open}
                 >
                   <span className="today-time">{formatTime(r.time)}</span>
-                  <RoomBadge name={r.roomName} bg={r.badgeBg} fg={r.badgeFg} icon={r.icon} />
+                  <RoomBadge name={r.roomName} bg={r.badgeBg} fg={r.badgeFg} icon={r.icon} label={r.label} />
                   <span className="today-what">
                     <span className="today-room">{r.roomName}</span>
                     <span className="sub">

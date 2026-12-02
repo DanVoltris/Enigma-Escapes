@@ -144,6 +144,14 @@ export function parseExperienceInput(raw: unknown): ExperienceInput | { error: s
   // A built-in icon, or none. Unknown keys are dropped rather than stored.
   // Absent = leave what is stored alone (and lets a venue without 0024 save).
   const icon = d.icon === undefined ? undefined : isRoomIcon(d.icon) ? d.icon : null;
+  // Short name for the portal: letters and digits, up to 4, upper case. Absent
+  // = leave it alone (and lets a venue without 0025 save).
+  let abbrev: string | null | undefined;
+  if (d.abbrev !== undefined) {
+    const a = typeof d.abbrev === "string" ? d.abbrev.trim().toUpperCase() : "";
+    if (a && !/^[A-Z0-9&]{1,4}$/.test(a)) return { error: "The short name can be up to 4 letters or numbers." };
+    abbrev = a || null;
+  }
 
   // The season a room runs in. Blank means always, which is most rooms.
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -221,6 +229,7 @@ export function parseExperienceInput(raw: unknown): ExperienceInput | { error: s
     badgeFg,
     imageUrl,
     icon,
+    abbrev,
     active: d.active !== false,
   };
 }

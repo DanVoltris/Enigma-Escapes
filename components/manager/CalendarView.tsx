@@ -33,6 +33,7 @@ type Experience = {
   badgeBg: string;
   badgeFg: string;
   icon?: string | null;
+  label?: string;
   times: string[]; // start times offered on the viewed date
 };
 
@@ -125,7 +126,7 @@ export default function CalendarView({
                   {rooms.map((e) => (
                     <th key={e.id}>
                       <span className="cal-room-head">
-                        <RoomBadge name={e.name} bg={e.badgeBg} fg={e.badgeFg} icon={e.icon} />
+                        <RoomBadge name={e.name} bg={e.badgeBg} fg={e.badgeFg} icon={e.icon} label={e.label} />
                         <span>
                           {e.name}
                           {all && (
@@ -497,7 +498,7 @@ function PhoneList({
                     onClick={() => onSelect(x.key)}
                     aria-label={`${x.exp.name} at ${formatTime(time)}: ${status.label}, ${x.count} of ${x.exp.capacity} booked`}
                   >
-                    <RoomBadge name={x.exp.name} bg={x.exp.badgeBg} fg={x.exp.badgeFg} icon={x.exp.icon} />
+                    <RoomBadge name={x.exp.name} bg={x.exp.badgeBg} fg={x.exp.badgeFg} icon={x.exp.icon} label={x.exp.label} />
                     <span className="main">
                       <span className="room">{x.exp.name}</span>
                       <span className="who">{who}</span>
@@ -641,6 +642,7 @@ function ListView({
         badgeBg: e.badgeBg,
         badgeFg: e.badgeFg,
         icon: e.icon,
+        label: e.label,
         count: countOf(`${e.id}|${time}`),
       }))
     )
@@ -687,7 +689,7 @@ function ListView({
                     <td style={{ whiteSpace: "nowrap" }}>{formatTime(r.time)}</td>
                     <td>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        <RoomBadge name={r.name} bg={r.badgeBg} fg={r.badgeFg} icon={r.icon} />
+                        <RoomBadge name={r.name} bg={r.badgeBg} fg={r.badgeFg} icon={r.icon} label={r.label} />
                         <span>
                           {r.name}
                           <br />

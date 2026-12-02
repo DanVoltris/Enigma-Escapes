@@ -29,6 +29,7 @@ type ExperienceRow = {
   badge_fg: string;
   image_url: string | null;
   icon?: string | null; // migrations/0024
+  abbrev?: string | null; // migrations/0025
   available_from?: string | null;
   available_to?: string | null;
   active: boolean;
@@ -59,6 +60,7 @@ function toExperience(row: ExperienceRow): Experience {
     badgeFg: row.badge_fg,
     imageUrl: row.image_url ?? null,
     icon: row.icon ?? null,
+    abbrev: row.abbrev ?? null,
     active: row.active,
     availableFrom: row.available_from ?? null,
     availableTo: row.available_to ?? null,
@@ -92,6 +94,7 @@ function toRow(e: Omit<Experience, "id"> & { id?: string }): Omit<ExperienceRow,
     badge_fg: e.badgeFg,
     image_url: e.imageUrl,
     ...(e.icon !== undefined ? { icon: e.icon } : {}),
+    ...(e.abbrev !== undefined ? { abbrev: e.abbrev } : {}),
     active: e.active,
     available_from: e.availableFrom,
     available_to: e.availableTo,
@@ -161,6 +164,7 @@ export async function updateExperience(id: string, patch: Partial<Experience>): 
   if (patch.badgeFg !== undefined) row.badge_fg = patch.badgeFg;
   if (patch.imageUrl !== undefined) row.image_url = patch.imageUrl;
   if (patch.icon !== undefined) row.icon = patch.icon;
+  if (patch.abbrev !== undefined) row.abbrev = patch.abbrev;
   if (patch.active !== undefined) row.active = patch.active;
   if (patch.availableFrom !== undefined) row.available_from = patch.availableFrom;
   if (patch.availableTo !== undefined) row.available_to = patch.availableTo;

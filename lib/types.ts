@@ -53,6 +53,8 @@ export type Experience = {
   // A built-in icon (lib/room-icons.tsx) drawn on the colour block in the booking
   // list; wins over the poster there. Null/absent = none. Migration 0024.
   icon?: string | null;
+  // Short name in the staff portal ('SOS'); null = initials. Migration 0025.
+  abbrev?: string | null;
   active: boolean;
   sort: number;
 };

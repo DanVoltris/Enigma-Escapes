@@ -466,7 +466,7 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
 - White background, sharp corners (no border-radius anywhere), light sky blue accent
   (`--accent: #87cefa`), Source Sans 3 typeface. Tokens live in `app/globals.css`.
 - The customer site (`.site-theme`) uses Manrope (`--font-manrope`, `app/layout.tsx`), solid grey fills
-  (#f3f4f6 / #f7f8fa) instead of outlines and near-black ink #111827; the portal keeps Source Sans 3.
+  (#f3f4f6 / #f7f8fa) instead of outlines and near-black ink #111827; since the B1 redesign the portal uses it too.
   The booking page (`components/BrowsePage.tsx`, `.bk-*` in globals.css, design "C · Sharp",
   2026-12) lists sessions **by start time** — customers know when they're free before they know which
   room — with a By room switch, a location panel, a 7-day strip (one sky-blue line under today, no
@@ -476,7 +476,7 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   the full width, with title, view switch and location on one row above and the list full width below.
   Each room can carry an **icon** (`experiences.icon`, migration 0024): staff pick one from the built-in
   set in `lib/room-icons.tsx` on the room's page (Experiences → Poster → Icon, one of Icon · Colour block · Uploaded image), and the list draws it on the venue's
-  brand colour (`--accent`, Settings → Booking site), ahead of any poster — and so does every room badge in the portal, the checkout basket and the confirmation (`RoomBadge`'s `icon`; `roomIconMap()` for views built from booking items). Keys are stored, so never rename one — only add. Drawn here, one
+  brand colour (`--accent`, Settings → Booking site), ahead of any poster — and so do the checkout basket and the confirmation (`RoomBadge`'s `icon`; `roomIconMap()` for views built from booking items). Keys are stored, so never rename one — only add. Drawn here, one
   style, no outside artwork.
 - The staff portal (design B1, 2026-12) has a light grey sidebar (`components/manager/ManagerNav.tsx`,
   `.mgr-side*` in globals.css) grouped Front desk · Sales · Running the place, the page you're on in
@@ -492,8 +492,14 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   `.bk .bk-row`, keep them that way.
   Also in B1: sub-tabs (`.mgr-subtabs`) are one grey bar with the open one black; form boxes are grey and
   turn white while typing (white inside grey panels); number tiles are grey blocks; charts use the
-  venue's colour (`--chart-*` remapped in `.mgr-shell`); Customers is a card per person on a phone. Mockups for the rest (Calendar, Bookings, a booking, Customers,
-  Dashboard, phone versions) are the plan; they are being rebuilt page by page.
+  venue's colour (`--chart-*` remapped in `.mgr-shell`); Customers is a card per person on a phone.
+  **Room badges in the portal** are the room's short name (`experiences.abbrev`, migration 0025, set on the
+  room's page; blank = initials) in white on its **location's colour** (settings key `location_colors`,
+  picked in Settings → Locations & hours, `lib/location-colors.ts`; a location without one gets the palette
+  by position). Built server-side by `portalBadges()` (`lib/portal-badges.ts`) and passed to `RoomBadge` as
+  `label` + `bg`. Staff asked for this back after the icons (2026-12): the building matters more at a glance.
+  The customer site, checkout and confirmation keep the icons. Enigma: Grant Park denim, Lorimer olive,
+  Keenleyside plum, St. Vital brick; Time Zone's Chelsea Hotel walnut.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

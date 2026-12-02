@@ -17,6 +17,7 @@ export type PurchaseLine = {
   roomName: string;
   imageUrl: string | null;
   icon?: string | null;
+  label?: string;
   badgeBg: string;
   badgeFg: string;
   when: string;
@@ -199,7 +200,7 @@ function PurchasesTab({
             // eslint-disable-next-line @next/next/no-img-element
             <img className="cust-thumb" src={p.imageUrl} alt="" />
           ) : (
-            <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} icon={p.icon} />
+            <RoomBadge name={p.roomName} bg={p.badgeBg} fg={p.badgeFg} icon={p.icon} label={p.label} />
           )}
           <div className="cust-purchase-main">
             <span className="cust-purchase-name">{p.roomName}</span>
