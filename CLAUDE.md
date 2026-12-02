@@ -483,7 +483,9 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   black, Manrope like the booking site. Below 1024px it folds into a phone bar (+ Book, ☰ Menu) that
   slides the same sidebar over the page. B1 styling is scoped to `.mgr-shell`: grey fills instead of
   outlines, filter pills black when chosen, money tags `tag-paid` / `tag-due` / `tag-muted`. Today has
-  a NOW line and phone cards. Mockups for the rest (Calendar, Bookings, a booking, Customers,
+  a NOW line and phone cards. The Calendar grid on a computer shows one location at a time too (buttons:
+  All locations + each, remembered per device under `voltris-cal-location-desk`, starting on the first
+  location), only the times that location runs, room icons in the headers, and a NOW line. Mockups for the rest (Calendar, Bookings, a booking, Customers,
   Dashboard, phone versions) are the plan; they are being rebuilt page by page.
 
 <!-- BEGIN:nextjs-agent-rules -->

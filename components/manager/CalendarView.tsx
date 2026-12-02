@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "@/components/IntentLink";
 import RoomBadge from "@/components/RoomBadge";
 import { formatDateLong, formatMoney, formatTime } from "@/lib/format";
 
 // Column sizing for the occupancy grid. Room columns share whatever width is going,
 // down to MIN_ROOM_COL_PX; below that the grid scrolls sideways instead of squashing.
-const TIME_COL_PX = 64;
+const TIME_COL_PX = 84;
 const MIN_ROOM_COL_PX = 92;
 
 // One booking's slice of a single session, as shown in the slide-over panel.
@@ -64,6 +64,8 @@ export default function CalendarView({
 }: Props) {
   // The session whose bookings are shown in the panel; null when closed.
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // The laptop grid shows one location at a time (or All), like the phone.
+  const desk = usePhoneLocation(experiences, DESK_LOCATION_KEY, true);
 
   const countOf = (key: string) => (sessionsByKey[key] ?? []).reduce((s, b) => s + b.quantity, 0);
   const blocked = useMemo(() => new Set(blockedKeys), [blockedKeys]);
@@ -93,6 +95,22 @@ export default function CalendarView({
             blocked={blocked}
             onSelect={setSelectedKey}
           />
+          {(() => {
+            const all = desk.current === ALL_LOCATIONS;
+            const rooms = all ? experiences : experiences.filter((e) => e.location === desk.current);
+            const countOfRoom = countOf;
+            // Only the times one of these rooms runs (or has someone booked into).
+            const rows = allTimes.filter((t) => rooms.some((e) => e.times.includes(t) || countOfRoom(`${e.id}|${t}`) > 0));
+            const nowRow = isToday ? rows.findIndex((t) => minutesOf(t) >= nowMinutes) : -1;
+            const nowLabel = formatTime(`${String(Math.floor(nowMinutes / 60)).padStart(2, "0")}:${String(nowMinutes % 60).padStart(2, "0")}`);
+            return (
+          <>
+          <div className="cal-desktop-only cal-desk-locs">
+            <LocationButtons locations={desk.locations} current={desk.current} pick={desk.pick} />
+          </div>
+          {rooms.length === 0 || rows.length === 0 ? (
+            <p className="mgr-empty cal-desktop-only">Nothing runs at {desk.current} on this day.</p>
+          ) : (
           <div className="mgr-cal-wrap cal-desktop-only">
             {/* The grid lays out with fixed columns (see .mgr-cal in globals.css), so it
                 fills the window exactly instead of letting the longest room name push the
@@ -100,24 +118,41 @@ export default function CalendarView({
                 below — past it the wrapper scrolls sideways rather than squeezing the
                 columns into something unreadable. Computed here because it depends on how
                 many rooms there are. */}
-            <table className="mgr-cal" style={{ minWidth: TIME_COL_PX + experiences.length * MIN_ROOM_COL_PX }}>
+            <table className="mgr-cal" style={{ minWidth: TIME_COL_PX + rooms.length * MIN_ROOM_COL_PX }}>
               <thead>
                 <tr>
                   <th>Time</th>
-                  {experiences.map((e) => (
+                  {rooms.map((e) => (
                     <th key={e.id}>
-                      {e.name}
-                      <br />
-                      <span style={{ fontWeight: 400 }}>{e.location}</span>
+                      <span className="cal-room-head">
+                        <RoomBadge name={e.name} bg={e.badgeBg} fg={e.badgeFg} icon={e.icon} />
+                        <span>
+                          {e.name}
+                          {all && (
+                            <>
+                              <br />
+                              <span className="cal-room-loc">{e.location}</span>
+                            </>
+                          )}
+                        </span>
+                      </span>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {allTimes.map((time) => (
-                  <tr key={time}>
+                {rows.map((time, ri) => (
+                  <Fragment key={time}>
+                  {ri === nowRow && ri > 0 && (
+                    <tr className="cal-now-row" aria-hidden="true">
+                      <td colSpan={rooms.length + 1}>
+                        <span className="today-now">Now · {nowLabel}</span>
+                      </td>
+                    </tr>
+                  )}
+                  <tr className={isToday && (nowRow === -1 || ri < nowRow) ? "cal-past" : undefined}>
                     <th scope="row">{formatTime(time)}</th>
-                    {experiences.map((e) => {
+                    {rooms.map((e) => {
                       const key = `${e.id}|${time}`;
                       const count = countOf(key);
                       // "Not offered at this time" — unless somebody is booked
@@ -185,10 +220,15 @@ export default function CalendarView({
                       );
                     })}
                   </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           </div>
+          )}
+          </>
+            );
+          })()}
 
           <div className="mgr-legend cal-desktop-only">
             <span>
@@ -252,33 +292,39 @@ export default function CalendarView({
 // so a phone shows one location at a time, picked with buttons and remembered on
 // that phone, and drops the time rows none of that location's rooms run.
 const PHONE_LOCATION_KEY = "voltris-cal-location";
+// The laptop/iPad grid remembers its own choice, which can also be All.
+const DESK_LOCATION_KEY = "voltris-cal-location-desk";
+const ALL_LOCATIONS = "All locations";
 
 // The location a phone is looking at — shared by the grid and the list, and
 // remembered on that phone.
-function usePhoneLocation(experiences: Experience[]) {
+function usePhoneLocation(experiences: Experience[], storageKey = PHONE_LOCATION_KEY, allowAll = false) {
   const locations = useMemo(() => {
-    const out: string[] = [];
+    const out: string[] = allowAll ? [ALL_LOCATIONS] : [];
     for (const e of experiences) if (!out.includes(e.location)) out.push(e.location);
     return out;
-  }, [experiences]);
-  const [location, setLocation] = useState<string>(locations[0] ?? "");
+  }, [experiences, allowAll]);
+  // A computer starts on the first location rather than All: a dozen-plus
+  // rooms in one grid is what made the old calendar hard to read.
+  const first = allowAll ? (locations[1] ?? locations[0] ?? "") : (locations[0] ?? "");
+  const [location, setLocation] = useState<string>(first);
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(PHONE_LOCATION_KEY);
+      const saved = localStorage.getItem(storageKey);
       if (saved && locations.includes(saved)) setLocation(saved);
     } catch {
       /* storage unavailable: start on the first location */
     }
-  }, [locations]);
+  }, [locations, storageKey]);
   const pick = (loc: string) => {
     setLocation(loc);
     try {
-      localStorage.setItem(PHONE_LOCATION_KEY, loc);
+      localStorage.setItem(storageKey, loc);
     } catch {
       /* not remembered, still shown */
     }
   };
-  const current = locations.includes(location) ? location : (locations[0] ?? "");
+  const current = locations.includes(location) ? location : first;
   return { locations, current, pick };
 }
 
