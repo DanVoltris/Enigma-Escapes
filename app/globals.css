@@ -6811,3 +6811,149 @@ textarea:focus {
     flex-shrink: 0;
   }
 }
+
+/* ---------- Calendar, B1 ----------
+   One location at a time on a computer too (All is a choice), room icons in
+   the headers, booked sessions as grey blocks with a black edge, open ones
+   white, a NOW line. The slot colours are redefined for the whole portal so
+   the phone grid and the legend follow. */
+.mgr-shell {
+  --slot-some: #f3f4f6;
+  --slot-full: #e5e7eb;
+  --slot-na: #f7f8fa;
+}
+.cal-desk-locs .cal-phone-locs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  background: #f3f4f6;
+  margin: 0 0 14px;
+}
+.cal-desk-locs .cal-phone-loc {
+  border: 0;
+  background: transparent;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #6b7280;
+  cursor: pointer;
+}
+.cal-desk-locs .cal-phone-loc:hover {
+  color: #111827;
+}
+.cal-desk-locs .cal-phone-loc.on {
+  background: #111827;
+  color: #fff;
+}
+.mgr-shell .mgr-cal th {
+  background: #fff;
+  border-color: #f3f4f6;
+  color: #111827;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.mgr-shell .mgr-cal thead th {
+  box-shadow: inset 0 -1px 0 #e5e7eb;
+  vertical-align: bottom;
+}
+.mgr-shell .mgr-cal tbody th {
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: none;
+}
+.cal-room-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.cal-room-head .room-badge {
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
+}
+.cal-room-head .room-badge svg {
+  width: 18px;
+  height: 18px;
+}
+.cal-room-loc {
+  font-weight: 500;
+  color: #6b7280;
+  font-size: 11px;
+}
+.mgr-shell .mgr-cal td {
+  border: 2px solid #fff;
+}
+.mgr-shell .mgr-cal .cell {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e5e7eb;
+  color: #9aa3ad;
+  font-weight: 600;
+}
+.mgr-shell .mgr-cal .cell.na {
+  box-shadow: none;
+  color: #c4c9cf;
+  background-image: repeating-linear-gradient(135deg, rgba(17, 24, 39, 0.04) 0 4px, transparent 4px 9px);
+}
+.mgr-shell .mgr-cal .cell.some,
+.mgr-shell .mgr-cal .cell.full {
+  box-shadow: inset 3px 0 0 #111827;
+  color: #111827;
+}
+.mgr-shell .mgr-cal .cell.some {
+  background: #f3f4f6;
+}
+.mgr-shell .mgr-cal .cell.full {
+  background: #e5e7eb;
+}
+.mgr-shell .mgr-cal .cell-who {
+  color: #374151;
+}
+.mgr-shell .mgr-cal a.cell:hover,
+.mgr-shell .mgr-cal button.cell:hover,
+.mgr-shell .mgr-cal button.cell:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.mgr-shell .mgr-cal tr.cal-past td {
+  opacity: 0.55;
+}
+.mgr-cal tr.cal-now-row td {
+  border: 0;
+  padding: 4px 0;
+  background: #fff;
+}
+.mgr-cal tr.cal-now-row .today-now {
+  margin: 0;
+}
+.mgr-shell .mgr-cal thead th:first-child,
+.mgr-shell .mgr-cal tbody th {
+  width: 84px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .mgr-shell .cal-phone-loc {
+    border: 0;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .mgr-shell .cal-phone-loc.on {
+    background: #111827;
+    color: #fff;
+  }
+  .mgr-shell .cal-phone-scroll,
+  .mgr-shell .cal-phone-grid th,
+  .mgr-shell .cal-phone-grid td {
+    border-color: #f3f4f6;
+  }
+  .mgr-shell .cal-phone-grid thead th,
+  .mgr-shell .cal-phone-grid tbody th {
+    background: #fff;
+  }
+  .mgr-shell .pcell.some,
+  .mgr-shell .pcell.full {
+    box-shadow: inset 3px 0 0 #111827;
+  }
+}
