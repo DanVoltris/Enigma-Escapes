@@ -2,6 +2,7 @@ import BoardPage from "@/components/manager/BoardPage";
 import Link from "@/components/IntentLink";
 import { allowedLocations, requirePermission } from "@/lib/auth";
 import RoomBadge from "@/components/RoomBadge";
+import { portalBadges } from "@/lib/portal-badges";
 import { listExperiences } from "@/lib/experiences";
 import { formatMoney, formatTime } from "@/lib/format";
 
@@ -15,7 +16,7 @@ export default async function ManagerExperiences({
   const staff = await requirePermission("experiences", "/manager/experiences");
   const scope = allowedLocations(staff);
   const { saved, deleted } = await searchParams;
-  const all = await listExperiences();
+  const [all, badge] = await Promise.all([listExperiences(), portalBadges()]);
   // Store-scoped staff manage only their own rooms.
   const experiences = scope ? all.filter((e) => scope.includes(e.location)) : all;
 
@@ -61,7 +62,7 @@ export default async function ManagerExperiences({
                     {e.imageUrl ? (
                       <img src={e.imageUrl} alt="" className="mgr-thumb" />
                     ) : (
-                      <RoomBadge name={e.name} bg={e.badgeBg} fg={e.badgeFg} icon={e.icon} />
+                      <RoomBadge name={e.name} {...badge(e.id, e.name, e.location)} />
                     )}
                     <strong>{e.name}</strong>
                   </span>

@@ -9,6 +9,7 @@ import GameResultForm from "@/components/manager/GameResultForm";
 import NoShowToggle from "@/components/manager/NoShowToggle";
 import { getBooking, getBookingsByIds, listPromos } from "@/lib/db";
 import { getRewardCode, rewardForBooking } from "@/lib/reward-codes";
+import { portalBadges } from "@/lib/portal-badges";
 import { listExperiences } from "@/lib/experiences";
 import { maxPerBooking } from "@/lib/capacity";
 import { PAYMENT_METHOD_LABEL } from "@/lib/payment-methods";
@@ -38,6 +39,7 @@ export default async function ManagerBookingDetail({ params }: { params: Promise
     activeTaxPercent(),
   ]);
   if (!booking) notFound();
+  const badge = await portalBadges();
   // Scoped accounts reach bookings by id from links elsewhere; the list only
   // shows bookings with a session in their locations, so neither does this.
   if (!booking.items.some((i) => canSeeLocation(staff, i.location))) notFound();
@@ -53,10 +55,12 @@ export default async function ManagerBookingDetail({ params }: { params: Promise
   const listedTotalCents = items.reduce((sum, i) => sum + lineCents(i), 0);
   const purchases: PurchaseLine[] = items.map((i) => ({
     roomName: i.roomName,
-    imageUrl: expMap.get(i.roomId)?.imageUrl ?? null,
-    icon: expMap.get(i.roomId)?.icon ?? null,
-    badgeBg: i.badgeBg ?? "#0B2540",
-    badgeFg: i.badgeFg ?? "#fff",
+    // The portal shows a room as its short name on its location's colour.
+    imageUrl: null,
+    icon: null,
+    badgeBg: badge(i.roomId, i.roomName, i.location).bg,
+    badgeFg: badge(i.roomId, i.roomName, i.location).fg,
+    label: badge(i.roomId, i.roomName, i.location).label,
     when: `${formatDateLong(i.date)} · ${formatTime(i.time)}`,
     duration: `${i.durationMinutes} min`,
     quantity: i.quantity,
