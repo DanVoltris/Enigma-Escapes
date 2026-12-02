@@ -143,7 +143,7 @@ export default async function ManagerCustomers({
         <p className="mgr-empty">No customers found{q ? ` for “${rawQ}”` : " yet — they’ll appear here after their first booking"}.</p>
       ) : (
         <div className="mgr-table-wrap">
-          <table className="mgr-table">
+          <table className="mgr-table bk-list cust-list">
             <thead>
               <tr>
                 <th>Customer</th>
