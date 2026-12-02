@@ -489,7 +489,10 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   Portal tables (`.mgr-table`) read as grey rows with white gaps; the Bookings list (`.bk-list`) turns into a
   card per booking on a phone; a booking's page puts the rooms and money first on a phone. Note `.bk-row`
   exists on both the customer booking page and the staff booking page — the customer rules are scoped
-  `.bk .bk-row`, keep them that way. Mockups for the rest (Calendar, Bookings, a booking, Customers,
+  `.bk .bk-row`, keep them that way.
+  Also in B1: sub-tabs (`.mgr-subtabs`) are one grey bar with the open one black; form boxes are grey and
+  turn white while typing (white inside grey panels); number tiles are grey blocks; charts use the
+  venue's colour (`--chart-*` remapped in `.mgr-shell`); Customers is a card per person on a phone. Mockups for the rest (Calendar, Bookings, a booking, Customers,
   Dashboard, phone versions) are the plan; they are being rebuilt page by page.
 
 <!-- BEGIN:nextjs-agent-rules -->

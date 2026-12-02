@@ -402,7 +402,7 @@ async function OperationsView({
                       ) : b.pricing.balanceCents > 0 ? (
                         <strong style={{ color: "var(--danger)" }}>{formatMoney(b.pricing.balanceCents)}</strong>
                       ) : (
-                        "Paid in full"
+                        <span className="paid-in-full">Paid in full</span>
                       )}
                     </td>
                   </tr>

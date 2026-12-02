@@ -48,11 +48,11 @@ export default function CustomerRow(props: Props) {
           <br />
           <span style={{ color: "var(--text-secondary)" }}>{phone}</span>
         </td>
-        <td className="num">{bookings}</td>
-        <td className="num">{guests}</td>
-        <td className="num">{formatMoney(spentCents)}</td>
+        <td className="num" data-label="Bookings">{bookings}</td>
+        <td className="num" data-label="Guests">{guests}</td>
+        <td className="num" data-label="Paid">{formatMoney(spentCents)}</td>
         <td>
-          <span className={`mgr-pill${subscribed ? " on" : ""}`}>
+          <span className={`mgr-pill ${subscribed ? "tag-paid" : "tag-muted"}`}>
             {subscribed ? "Subscribed" : "Not subscribed"}
           </span>
         </td>
