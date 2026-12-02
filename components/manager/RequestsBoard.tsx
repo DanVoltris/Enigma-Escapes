@@ -19,6 +19,18 @@ const STATUS_LABEL: Record<string, string> = {
 // Green is for the ones that ended well: the customer is coming.
 const GOOD_STATUSES = new Set(["confirmed", "completed"]);
 
+// A held request counts as expired once its session starts, but "Expired" hid
+// what staff had decided. Say what it was: a yes the customer confirmed, a yes
+// they never answered, or a request nobody got to.
+function decisionLabel(r: BookingRequest): { text: string; good: boolean } {
+  if (r.status === "expired") {
+    if (r.statusBeforeExpiry === "confirmed") return { text: STATUS_LABEL.confirmed, good: true };
+    if (r.statusBeforeExpiry === "accepted") return { text: "Accepted — no reply", good: false };
+    if (r.statusBeforeExpiry === "pending") return { text: "Expired — not answered", good: false };
+  }
+  return { text: STATUS_LABEL[r.status] ?? r.status, good: GOOD_STATUSES.has(r.status) };
+}
+
 function countdown(date: string, time: string): { label: string; urgent: boolean } {
   const mins = minutesUntilSlot(date, time);
   if (mins <= 0) return { label: "started", urgent: true };
@@ -307,8 +319,8 @@ export default function RequestsBoard({
                       · {r.firstName} {r.lastName} · {r.quantity} guest{r.quantity === 1 ? "" : "s"}
                     </span>
                   </button>
-                  <span className={`mgr-pill${GOOD_STATUSES.has(r.status) ? " on" : ""}`} style={{ flexShrink: 0 }}>
-                    {STATUS_LABEL[r.status] ?? r.status}
+                  <span className={`mgr-pill${decisionLabel(r).good ? " on" : ""}`} style={{ flexShrink: 0 }}>
+                    {decisionLabel(r).text}
                   </span>
                 </div>
                 {openId === r.id && <Contact r={r} />}
