@@ -6410,3 +6410,404 @@ textarea:focus {
   background: var(--accent);
   color: var(--accent-dark);
 }
+
+/* ---------- staff portal shell, design B1 (2026-12) ----------
+   A light grey sidebar grouped by the work (Front desk · Sales · Running the
+   place), the page you're on in black; Manrope like the booking site. Below
+   1024px the sidebar becomes a Menu button that slides it over the page. */
+.mgr-shell {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  --mgr-side: #f3f4f6;
+  --mgr-ink: #111827;
+}
+.mgr-shell button,
+.mgr-shell input,
+.mgr-shell select,
+.mgr-shell textarea {
+  font-family: inherit;
+}
+.mgr-main {
+  flex: 1;
+  min-width: 0;
+}
+.mgr-shell .mgr-content {
+  padding-top: 24px;
+}
+.mgr-side {
+  width: 240px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--mgr-side);
+  padding: 20px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mgr-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+.mgr-side-brand {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mgr-ink);
+  line-height: 1.3;
+}
+.mgr-side-brand:hover {
+  text-decoration: none;
+}
+.mgr-side-brand.has-logo img {
+  display: block;
+  max-width: 170px;
+  max-height: 52px;
+  width: auto;
+  height: auto;
+}
+.mgr-side-close {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+.mgr-side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mgr-side-group {
+  display: flex;
+  flex-direction: column;
+}
+.mgr-side-group-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9aa3ad;
+  padding: 0 10px 5px;
+}
+.mgr-side-link {
+  display: block;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #374151;
+}
+.mgr-side-link:hover {
+  background: #e5e7eb;
+  text-decoration: none;
+  color: var(--mgr-ink);
+}
+.mgr-side-link.active {
+  background: var(--mgr-ink);
+  color: #fff;
+}
+.mgr-side-foot {
+  margin-top: auto;
+  border-top: 1px solid #e5e7eb;
+  padding: 12px 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.mgr-side-foot .who {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+.mgr-side-foot .who span {
+  color: #6b7280;
+}
+.mgr-side-foot a,
+.mgr-side-foot .link-button {
+  color: #374151;
+  font-weight: 600;
+  text-align: left;
+  padding: 0;
+}
+.mgr-phonebar {
+  display: none;
+}
+.mgr-btn-brand,
+.mgr-btn-grey {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mgr-btn-brand {
+  background: var(--btn-bg, var(--accent));
+  color: var(--btn-fg, var(--accent-dark));
+}
+.mgr-btn-brand:hover {
+  text-decoration: none;
+}
+.mgr-btn-grey {
+  background: #f3f4f6;
+  color: var(--mgr-ink);
+}
+.mgr-side-scrim {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .mgr-shell {
+    display: block;
+  }
+  .mgr-phonebar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    background: #fff;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .mgr-phonebar .mgr-side-brand {
+    font-size: 13px;
+  }
+  .mgr-phonebar .mgr-side-brand.has-logo img {
+    max-height: 36px;
+    max-width: 140px;
+  }
+  .mgr-phonebar-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .mgr-side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 60;
+    width: min(300px, 86vw);
+    height: auto;
+    padding-top: max(20px, env(safe-area-inset-top));
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+  }
+  .mgr-side.open {
+    transform: none;
+    box-shadow: 12px 0 30px rgba(17, 24, 39, 0.18);
+  }
+  .mgr-side-close {
+    display: block;
+  }
+  .mgr-side-link {
+    font-size: 15px;
+    padding: 9px 10px;
+  }
+  .mgr-side-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(17, 24, 39, 0.35);
+  }
+  .mgr-shell .mgr-content {
+    padding-top: 14px;
+  }
+  /* Pinned time headers stop under the bar, not behind it (40px buttons + 20px padding + 1px rule). */
+  .mgr-shell .cal-plist-time {
+    top: 61px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mgr-side {
+    transition: none;
+  }
+}
+
+/* ---------- B1 look across the portal ----------
+   Grey fills instead of outlines, black for "selected", coloured tags for
+   money. Scoped to the shell so nothing outside the portal changes. */
+.mgr-shell .mgr-page-title {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.mgr-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.mgr-shell .btn-outline {
+  background: #f3f4f6;
+  border-color: #f3f4f6;
+  color: #111827;
+}
+.mgr-shell .btn-outline:hover {
+  background: #e5e7eb;
+  border-color: #e5e7eb;
+}
+.mgr-shell .mgr-card {
+  border-color: #e5e7eb;
+}
+.mgr-shell .mgr-table th {
+  border-bottom: 1px solid #e5e7eb;
+}
+.mgr-shell .mgr-table tr:hover td {
+  background: #f7f8fa;
+}
+.mgr-shell .mgr-pill {
+  border-color: #f3f4f6;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+.mgr-shell a.mgr-pill:hover {
+  border-color: #e5e7eb;
+  background: #e5e7eb;
+  color: #111827;
+}
+/* A pill that is a link is a filter: chosen = black, like the booking site's day. */
+.mgr-shell a.mgr-pill.on,
+.mgr-shell a.mgr-pill.on:hover {
+  background: #111827;
+  border-color: #111827;
+  color: #fff;
+}
+.mgr-shell .mgr-pill.tag-paid {
+  background: #e7f6dc;
+  border-color: #e7f6dc;
+  color: #2f6b0f;
+}
+.mgr-shell .mgr-pill.tag-due {
+  background: #fde8e8;
+  border-color: #fde8e8;
+  color: #9b1c1c;
+}
+.mgr-shell .mgr-pill.tag-muted {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+/* Today */
+.mgr-shell .today-list {
+  gap: 4px;
+}
+.mgr-shell .today-row {
+  border: 0;
+  background: #f7f8fa;
+}
+.mgr-shell .today-row.past {
+  opacity: 0.55;
+}
+.mgr-shell .today-row.open {
+  box-shadow: inset 3px 0 0 #111827;
+}
+.mgr-shell .today-head:hover {
+  background: #f0f1f3;
+}
+.mgr-shell .today-time {
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.mgr-shell .today-detail {
+  border-top: 0;
+  background: transparent;
+  padding-top: 4px;
+}
+.mgr-shell .today-pay {
+  border: 0;
+  border-top: 3px solid var(--accent);
+}
+.mgr-shell .today-pay-line > input[type="text"],
+.mgr-shell .today-amount {
+  border-color: #f3f4f6;
+  background: #f3f4f6;
+}
+.today-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.today-now::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: #dc2626;
+}
+
+/* Today on a phone: each session is a card — time on top, then icon beside
+   room, who and the money tags — instead of one squeezed line. */
+@media (max-width: 640px) {
+  .mgr-shell .mgr-content:has(.mgr-panels) .mgr-card:has(.today-list) > *:not(h2) {
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+  .mgr-shell .today-head {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 14px;
+    grid-template-areas:
+      "time time caret"
+      "badge what what"
+      "badge who who"
+      "badge money money";
+    gap: 3px 10px;
+    align-items: start;
+    padding: 10px 12px;
+  }
+  .mgr-shell .today-time { grid-area: time; min-width: 0; }
+  .mgr-shell .today-head .room-badge,
+  .mgr-shell .today-head .room-badge-icon {
+    grid-area: badge;
+    width: 40px;
+    height: 40px;
+  }
+  .mgr-shell .today-what { grid-area: what; }
+  .mgr-shell .today-who { grid-area: who; flex-direction: row; gap: 6px; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
+  .mgr-shell .today-who .sub { font-weight: 500; }
+  .mgr-shell .today-money { grid-area: money; flex-wrap: wrap; margin-top: 3px; }
+  .mgr-shell .today-caret { grid-area: caret; }
+  .mgr-shell .today-detail { padding-left: 12px; padding-right: 12px; }
+  /* ‹ Day  [date]  Day › on one line, the venues in a row that scrolls. */
+  .mgr-shell .day-nav.spaced {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    width: 100%;
+    align-items: stretch;
+  }
+  .mgr-shell .day-nav.spaced > * { min-width: 0; }
+  .mgr-shell .mgr-list-tools:has(a.mgr-pill) > span {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .mgr-shell .mgr-list-tools:has(a.mgr-pill) a.mgr-pill {
+    margin-left: 0 !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
