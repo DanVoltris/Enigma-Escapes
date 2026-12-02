@@ -193,7 +193,7 @@ export default async function ManagerBookings({
         </p>
       ) : (
         <div className="mgr-table-wrap">
-          <table className="mgr-table">
+          <table className="mgr-table bk-list">
             <thead>
               <tr>
                 <th>Reference</th>
@@ -219,7 +219,7 @@ export default async function ManagerBookings({
                     {b.noShow && (
                       <>
                         <br />
-                        <span className="mgr-pill" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>
+                        <span className="mgr-pill tag-muted">
                           No-show
                         </span>
                       </>
@@ -227,20 +227,20 @@ export default async function ManagerBookings({
                     {b.status === "pending" && (
                       <>
                         <br />
-                        <span className="mgr-pill">Awaiting payment</span>
+                        <span className="mgr-pill tag-warn">Awaiting payment</span>
                       </>
                     )}
                     {b.status === "cancelled" && (
                       <>
                         <br />
-                        <span className="mgr-pill" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>
+                        <span className="mgr-pill tag-muted">
                           Cancelled
                         </span>
                         {/* what the customer is still owed, if Stripe didn't return it automatically */}
                         {(b.pricing.refundOwedCents ?? 0) > (b.pricing.refundedCents ?? 0) && (
                           <>
                             <br />
-                            <span className="mgr-pill" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>
+                            <span className="mgr-pill tag-due">
                               Refund owed {formatMoney((b.pricing.refundOwedCents ?? 0) - (b.pricing.refundedCents ?? 0))}
                             </span>
                           </>
@@ -260,10 +260,10 @@ export default async function ManagerBookings({
                       </div>
                     ))}
                   </td>
-                  <td className="num">{b.items.reduce((s, i) => s + i.quantity, 0)}</td>
-                  <td className="num">{formatMoney(b.pricing.totalCents)}</td>
-                  <td className="num">{formatMoney(b.pricing.paidCents)}</td>
-                  <td className="num">
+                  <td className="num" data-label="Guests">{b.items.reduce((s, i) => s + i.quantity, 0)}</td>
+                  <td className="num" data-label="Total">{formatMoney(b.pricing.totalCents)}</td>
+                  <td className="num" data-label="Paid">{formatMoney(b.pricing.paidCents)}</td>
+                  <td className="num" data-label="Due">
                     {/* Cancelled is neither owing nor paid in full — saying either
                         would send someone chasing money or filing it as settled. */}
                     {b.status === "cancelled" ? (
@@ -271,7 +271,7 @@ export default async function ManagerBookings({
                     ) : b.pricing.balanceCents > 0 ? (
                       <strong style={{ color: "var(--danger)" }}>{formatMoney(b.pricing.balanceCents)}</strong>
                     ) : (
-                      "Paid in full"
+                      <span className="paid-in-full">Paid in full</span>
                     )}
                   </td>
                 </ClickableRow>
