@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import Link from "@/components/IntentLink";
 import { useRouter } from "next/navigation";
 import DateJump from "@/components/manager/DateJump";
@@ -31,6 +31,11 @@ export type TodayRow = {
   payments: { id: string; method: PaymentMethod; amountCents: number; payer: string | null }[];
   noShow: boolean;
   source: string;
+};
+
+const toMin = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
 };
 
 type Line = { key: number; method: PaymentMethod; amount: string; payer: string };
@@ -78,9 +83,12 @@ export default function TodayBoard({
   return (
     <>
       <div className="mgr-actions-row" style={{ marginBottom: 6 }}>
-        <h1 className="mgr-page-title" style={{ marginBottom: 0 }}>
-          {isToday ? "Today" : dateLabel}
-        </h1>
+        <div>
+          {isToday && <div className="mgr-kicker">{dateLabel}</div>}
+          <h1 className="mgr-page-title" style={{ marginBottom: 0 }}>
+            {isToday ? "Today" : dateLabel}
+          </h1>
+        </div>
         <div className="day-nav spaced">
           <Link href={`/manager/today?date=${addDaysISO(date, -1)}${loc ? `&loc=${encodeURIComponent(loc)}` : ""}`} className="btn btn-outline">
             ‹ Day
@@ -130,12 +138,22 @@ export default function TodayBoard({
         <p className="mgr-empty">No bookings for this day{loc ? ` at ${loc}` : ""}.</p>
       ) : (
         <div className="today-list">
-          {rows.map((r) => {
+          {rows.map((r, i) => {
             const [h, m] = r.time.split(":").map(Number);
             const past = isToday && h * 60 + m < nowMinutes;
             const open = openId === r.bookingId;
+            // The NOW line sits before the first session that hasn't started yet.
+            const prev = rows[i - 1];
+            const prevPast = prev ? isToday && toMin(prev.time) < nowMinutes : false;
+            const nowHere = isToday && !past && (i === 0 ? false : prevPast);
             return (
-              <div className={`today-row${past ? " past" : ""}${open ? " open" : ""}`} key={`${r.bookingId}-${r.time}`}>
+              <Fragment key={`${r.bookingId}-${r.time}`}>
+              {nowHere && (
+                <div className="today-now" role="separator">
+                  Now · {formatTime(`${String(Math.floor(nowMinutes / 60)).padStart(2, "0")}:${String(nowMinutes % 60).padStart(2, "0")}`)}
+                </div>
+              )}
+              <div className={`today-row${past ? " past" : ""}${open ? " open" : ""}`}>
                 <button
                   type="button"
                   className="today-head"
@@ -157,8 +175,7 @@ export default function TodayBoard({
                   <span className="today-money">
                     {r.balanceCents > 0 ? (
                       <span
-                        className="mgr-pill"
-                        style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
+                        className="mgr-pill tag-due"
                         title={
                           (sessionsPerBooking.get(r.bookingId) ?? 1) > 1
                             ? `${formatMoney(r.balanceCents)} is owed on ${r.reference} as a whole, covering all ${sessionsPerBooking.get(r.bookingId)} of its rooms today — not per room.`
@@ -172,13 +189,13 @@ export default function TodayBoard({
                     ) : r.refundOwedCents > 0 ? (
                       // Overpaid. "Paid" would be true but useless here — the
                       // desk needs to know money has to go back.
-                      <span className="mgr-pill" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>
+                      <span className="mgr-pill tag-due">
                         Refund {formatMoney(r.refundOwedCents)}
                       </span>
                     ) : (
-                      <span className="mgr-pill on">Paid</span>
+                      <span className="mgr-pill tag-paid">Paid</span>
                     )}
-                    {r.noShow && <span className="mgr-pill">No-show</span>}
+                    {r.noShow && <span className="mgr-pill tag-muted">No-show</span>}
                   </span>
                   <span className="today-caret" aria-hidden="true">
                     {open ? "▴" : "▾"}
@@ -245,6 +262,7 @@ export default function TodayBoard({
                   </div>
                 )}
               </div>
+              </Fragment>
             );
           })}
         </div>

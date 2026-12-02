@@ -478,6 +478,13 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
   set in `lib/room-icons.tsx` on the room's page (Experiences → Poster → Icon, one of Icon · Colour block · Uploaded image), and the list draws it on the venue's
   brand colour (`--accent`, Settings → Booking site), ahead of any poster — and so does every room badge in the portal, the checkout basket and the confirmation (`RoomBadge`'s `icon`; `roomIconMap()` for views built from booking items). Keys are stored, so never rename one — only add. Drawn here, one
   style, no outside artwork.
+- The staff portal (design B1, 2026-12) has a light grey sidebar (`components/manager/ManagerNav.tsx`,
+  `.mgr-side*` in globals.css) grouped Front desk · Sales · Running the place, the page you're on in
+  black, Manrope like the booking site. Below 1024px it folds into a phone bar (+ Book, ☰ Menu) that
+  slides the same sidebar over the page. B1 styling is scoped to `.mgr-shell`: grey fills instead of
+  outlines, filter pills black when chosen, money tags `tag-paid` / `tag-due` / `tag-muted`. Today has
+  a NOW line and phone cards. Mockups for the rest (Calendar, Bookings, a booking, Customers,
+  Dashboard, phone versions) are the plan; they are being rebuilt page by page.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
