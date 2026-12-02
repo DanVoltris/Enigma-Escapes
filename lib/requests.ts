@@ -75,6 +75,10 @@ export type BookingRequest = {
   phone: string;
   email: string | null;
   status: RequestStatus;
+  // What it was before the session started and it counted as expired — so the
+  // Requests page can still say "Accepted" or "Confirmed" rather than a bare
+  // "Expired" for something staff said yes to. Display only.
+  statusBeforeExpiry: RequestStatus;
   token: string;
   decidedAt: string | null;
   bookingId: string | null;
@@ -102,7 +106,7 @@ function toRequest(r: Row): BookingRequest {
   return {
     id: r.id, createdAt: r.created_at, roomId: r.room_id, roomName: r.room_name, location: r.location,
     date: r.date, time: r.time, quantity: r.quantity, firstName: r.first_name, lastName: r.last_name,
-    phone: r.phone, email: r.email, status, token: r.token, decidedAt: r.decided_at, bookingId: r.booking_id,
+    phone: r.phone, email: r.email, status, statusBeforeExpiry: stored, token: r.token, decidedAt: r.decided_at, bookingId: r.booking_id,
     remindedAt: r.reminded_at ?? null,
   };
 }
