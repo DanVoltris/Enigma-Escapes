@@ -5883,7 +5883,7 @@ textarea:focus {
 .bk-row-wrap.open {
   background: var(--bk-picked);
 }
-.bk-row,
+.bk .bk-row,
 .bk-room-head {
   width: 100%;
   display: flex;
@@ -5895,7 +5895,7 @@ textarea:focus {
   color: var(--bk-ink);
   text-align: left;
 }
-.bk-row {
+.bk .bk-row {
   cursor: pointer;
 }
 .bk-row-wrap.open .bk-row {
@@ -6316,7 +6316,7 @@ textarea:focus {
   .bk-rows {
     gap: 4px;
   }
-  .bk-row {
+  .bk .bk-row {
     padding: 12px 14px;
   }
   .bk-thumb {
@@ -6955,5 +6955,146 @@ textarea:focus {
   .mgr-shell .pcell.some,
   .mgr-shell .pcell.full {
     box-shadow: inset 3px 0 0 #111827;
+  }
+}
+
+/* ---------- B1 tables, Bookings list, booking page ---------- */
+.mgr-shell .mgr-pill.tag-warn {
+  background: #fff4d6;
+  border-color: #fff4d6;
+  color: #8a5a00;
+}
+.mgr-shell .paid-in-full {
+  color: #2f6b0f;
+  font-weight: 700;
+}
+/* Lists read as grey rows with a white gap between, like the booking site. */
+.mgr-shell .mgr-table th {
+  border-bottom: 0;
+}
+.mgr-shell .mgr-table td {
+  background: #f7f8fa;
+  border-bottom: 4px solid #fff;
+}
+.mgr-shell .mgr-table tr:hover td {
+  background: #eef0f3;
+}
+@media (max-width: 640px) {
+  /* Bookings on a phone: a card per booking — reference and tags, who, the
+     sessions, then the money in one line. */
+  .mgr-shell .mgr-table.bk-list thead {
+    display: none;
+  }
+  .mgr-shell .mgr-table.bk-list,
+  .mgr-shell .mgr-table.bk-list tbody {
+    display: block;
+  }
+  .mgr-shell .mgr-table.bk-list tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #f7f8fa;
+    margin-bottom: 6px;
+    padding: 4px 0;
+  }
+  .mgr-shell .mgr-table.bk-list td {
+    border: 0;
+    background: transparent;
+    padding: 5px 12px;
+  }
+  .mgr-shell .mgr-table.bk-list td:not(.num) {
+    grid-column: 1 / -1;
+  }
+  .mgr-shell .mgr-table.bk-list td.num {
+    text-align: left;
+    font-size: 13px;
+  }
+  .mgr-shell .mgr-table.bk-list td.num::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  .mgr-shell .mgr-table.bk-list td br + .mgr-pill,
+  .mgr-shell .mgr-table.bk-list td > .mgr-pill {
+    margin-top: 4px;
+  }
+}
+
+/* A booking's page */
+.mgr-shell .cust-side {
+  border: 0;
+  background: #f7f8fa;
+  padding: 20px;
+}
+.mgr-shell .cust-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+  background: #111827;
+  color: #fff;
+  margin-bottom: 10px;
+}
+.mgr-shell .cust-info {
+  border-top-color: #e5e7eb;
+}
+.mgr-shell .cust-main .mgr-card {
+  border-color: #f3f4f6;
+}
+.mgr-shell .cust-tabs {
+  border-bottom: 0;
+  background: #f3f4f6;
+  gap: 0;
+  margin: 0 0 14px;
+}
+.mgr-shell .cust-tab {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding: 10px 14px;
+  font-weight: 700;
+  color: #6b7280;
+}
+.mgr-shell .cust-tab.active {
+  background: #111827;
+  color: #fff;
+}
+.mgr-shell .cust-tab .n {
+  background: rgba(255, 255, 255, 0.7);
+  border: 0;
+  color: #111827;
+}
+.mgr-shell .cust-purchase {
+  background: #f7f8fa;
+  border-bottom: 0;
+  padding: 12px 14px;
+  margin-bottom: 4px;
+}
+.mgr-shell .cust-totals {
+  border: 0;
+  gap: 4px;
+}
+.mgr-shell .cust-totals > div,
+.mgr-shell .cust-totals > div:last-child {
+  border-right: 0;
+  background: #f7f8fa;
+}
+.mgr-shell .bk-row {
+  border-bottom-color: #f3f4f6;
+}
+.mgr-shell .cust-side .mgr-card {
+  border: 0;
+  background: #fff;
+}
+/* A booking on a phone opens on what matters at the counter — the rooms and
+   the money — with the customer's details after. */
+@media (max-width: 900px) {
+  .mgr-shell .cust-profile {
+    display: flex;
+    flex-direction: column;
+  }
+  .mgr-shell .cust-main {
+    order: -1;
   }
 }
