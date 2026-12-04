@@ -129,12 +129,18 @@ export function rollForward(sessions: Session[], today: string): Session[] {
 
 // onRoomChange lets the page react to the chosen experience — the on-shift
 // panel above the form uses it to highlight who can run that room.
+export type WalkInPreset = { roomId: string; date: string; time: string };
+
 export default function WalkInForm({
   onRoomChange,
   corporateFeeCents,
   minChargedGuests,
+  preset,
 }: {
   onRoomChange?: (roomId: string) => void;
+  // A session picked on the Calendar ("Book now" in its panel): the form opens
+  // on that room, day and time instead of a blank row or a saved draft.
+  preset?: WalkInPreset | null;
   corporateFeeCents: number; // this venue's, from Settings → Taxes & fees
   // The smallest party the venue charges for (0 = no minimum). A pair booked at
   // a venue with a minimum of three pays for three, here and at save time.
@@ -298,6 +304,17 @@ export default function WalkInForm({
   // Bring back a form that was being filled in on this device. Run after the
   // first render so the server-rendered page and the browser agree.
   useEffect(() => {
+    if (preset && preset.date >= todayISO()) {
+      // Booking a particular session from the Calendar starts a fresh booking
+      // for it — a half-finished one from earlier would put the wrong
+      // customer on it. The date counts as picked, so the date guard on save
+      // still checks it.
+      clearDraft();
+      setSessions([{ key: 1, roomId: preset.roomId, date: preset.date, time: preset.time, quantity: 2 }]);
+      pickedDates.current = { 1: preset.date };
+      setDraftReady(true);
+      return;
+    }
     const draft = readDraft();
     if (draft) {
       const now = todayISO();

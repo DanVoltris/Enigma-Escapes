@@ -229,6 +229,10 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   tappable (the panel rises from the bottom, with "Book now" when there's room). On a phone the portal's
   sidebar folds into a Menu button. iPad and desktop render the table (`.cal-desktop-only`), also one
   location at a time since 2026-12 (see Design rules).
+  On every screen any open session opens the same panel, whose **Book now** goes to
+  `/manager/bookings/new?room=&date=&time=` and the form opens on that session (`WalkInForm`'s
+  `preset`, which starts a fresh booking rather than restoring a saved draft; the date guard still
+  applies). Laptop staff reported they could only book from the phone grid (2026-12).
   The List tab on a phone (`PhoneList`, `.cal-plist`) shares that location choice: sessions grouped
   under pinned start-time headers, one tappable row each (badge, room, who's booked, status tag,
   count), All · Booked · Open to book, and on today the sessions already started fold behind
