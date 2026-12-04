@@ -8,8 +8,13 @@ import { shiftMinutes } from "@/lib/staff-types";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewWalkInPage() {
+export default async function NewWalkInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ room?: string; date?: string; time?: string }>;
+}) {
   await requirePermission("bookings.create", "/manager/bookings/new");
+  const sp = await searchParams;
 
   // Who's on, with the rooms they can run — the form highlights them against
   // whichever experience is chosen.
@@ -20,6 +25,13 @@ export default async function NewWalkInPage() {
     getPricingMode(),
   ]);
   const roomName = new Map(experiences.map((e) => [e.id, e.name]));
+  // "Book now" on a Calendar session arrives with ?room=&date=&time=. Only a
+  // real room and well-formed date and time are passed on; the form re-checks
+  // the session itself, as it would one picked by hand.
+  const preset =
+    sp.room && roomName.has(sp.room) && /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") && /^\d{2}:\d{2}$/.test(sp.time ?? "")
+      ? { roomId: sp.room, date: sp.date as string, time: sp.time as string }
+      : null;
   const now = new Date();
   const people: ShiftPerson[] = open.map((s) => {
     const m = members.find((x) => x.id === s.memberId);
@@ -45,6 +57,7 @@ export default async function NewWalkInPage() {
         split against online bookings on the dashboard.
       </p>
       <WalkInWithShift
+        preset={preset}
         people={people}
         corporateFeeCents={pricingMode.corporateFeeCents}
         minChargedGuests={pricingMode.minChargedGuests}

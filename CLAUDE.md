@@ -18,7 +18,7 @@ Stack: Next.js (App Router) + TypeScript + React. Supabase (project ref `dvpqsqn
 stores `bookings`, `experiences`, and `promo_codes`, accessed server-side only via the
 PostgREST API with plain `fetch` — no Supabase SDK dependency. Route groups: `app/(site)` is
 the customer flow (own layout with cart header), `app/manager` is the portal (own layout,
-top-tab nav).
+grouped sidebar — see Design rules).
 
 ## Run locally
 
@@ -27,15 +27,21 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Requires `.env.local` (gitignored) with:
+Then open http://localhost:3000. Requires `.env.local` (gitignored) with either
+`USE_LOCAL_DATA=true` (below) or a venue's tenant-mode settings:
 
 ```
 SUPABASE_URL=https://dvpqsqnnvfjcgvtatfzo.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<service_role key — Supabase dashboard → Settings → API keys>
+SUPABASE_PUBLISHABLE_KEY=<sb_publishable_… — Supabase → Project Settings → API Keys>
+SUPABASE_JWT_SECRET=<the venue's HS256 secret, 32+ characters>
+SUPABASE_JWT_KID=<its Key ID>
+VENUE_TENANT_ID=<the venue's row in tenants>
 ```
 
-The same two variables are set on Vercel for production. The service_role key bypasses row
-level security, so it must only ever be used server-side (lib/db.ts) and never committed.
+The same variables are set on each venue's Vercel project (see "Isolation between businesses"
+below). With neither, database calls refuse to run rather than fall back. The service_role key
+(`SUPABASE_SERVICE_ROLE_KEY`) is now only used by `lib/storage.ts` (photo uploads) and the
+scripts; it bypasses row level security, so it stays server-side and is never committed.
 
 ### Local mock data (no Supabase)
 
@@ -91,23 +97,23 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
 - Bookings are created via `POST /api/bookings`, which revalidates availability, the promo
   code, and all prices server-side (client totals are never trusted). Minimum party size is 3
   (`MIN_PARTY_SIZE`).
-- All tables have row level security enabled with no policies: the public anon key can touch
-  nothing; all access goes through the service_role key in server code (`lib/supabase.ts`).
-- Manager write APIs live under `/api/manager/*` — currently unauthenticated (owner's choice
-  for now); they validate all input.
+- All tables have row level security. The app reaches the database as the `tenant_app` role
+  with a short-lived token naming its business (`lib/supabase.ts`, `lib/tenant-token.ts`), so
+  each venue only ever sees its own rows; the public keys can touch nothing on their own.
+- Manager APIs live under `/api/manager/*`; every one checks the signed-in account's permission
+  with `apiGuard(...)` (`lib/auth.ts`) and validates all input.
 - Payment: simulated by default (card validated in the browser, nobody charged). With
   `STRIPE_SECRET_KEY` (+ `STRIPE_WEBHOOK_SECRET`) in the environment, checkout switches to
   Stripe-hosted Checkout Sessions: the booking is saved as `status: "pending"` (holds its spots
   for 30 min, then stops counting), and is finalized to `paid` on the redirect return AND by the
   `/api/stripe/webhook` endpoint (`checkout.session.completed`), idempotently. Stripe keys are
-  env-only — never stored via the portal (no auth yet). On Supabase, `bookings` needs `status` +
+  env-only — never stored via the portal. On Supabase, `bookings` needs `status` +
   `pending_expires_at` columns first (SQL shown on Settings → Marketing & tracking). Promo code
   `WELCOME10` gives 10% off.
 - Partner API (keys under settings key `partner_api_keys`, managed on Settings → Marketing &
   tracking, `lib/api-keys.ts`): `GET /api/partner/availability?date=…` serves live slots +
   booking deep links (e.g. Morty); `GET /api/partner/bookings?date=…` serves played sessions for
-  photo partners (e.g. Fotaflo) — deliberately PII-free (no emails/phones) until portal auth
-  exists. A business-wide virtual-game meeting link (integrations `zoomUrl`) shows on
+  photo partners (e.g. Fotaflo) — deliberately PII-free (no emails/phones), since a partner key isn't a staff login. A business-wide virtual-game meeting link (integrations `zoomUrl`) shows on
   confirmations when enabled.
 - Gift vouchers are two things in two places. **Gift vouchers** (`/manager/vouchers`,
   `voucher_products`) is the catalogue, with a switch per product and per-product sales
@@ -220,8 +226,13 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
 - The Calendar on a phone (<= 640px, `PhoneGrid` in `components/manager/CalendarView.tsx`, `.cal-phone`
   in globals.css): one location at a time, picked with buttons and remembered on the phone
   (localStorage), only the times that location runs, time column and room names pinned, any session
-  tappable (the panel rises from the bottom, with "Book now" when there's room). The portal header folds
-  into a Menu button. iPad and desktop render the full table as before (`.cal-desktop-only`).
+  tappable (the panel rises from the bottom, with "Book now" when there's room). On a phone the portal's
+  sidebar folds into a Menu button. iPad and desktop render the table (`.cal-desktop-only`), also one
+  location at a time since 2026-12 (see Design rules).
+  On every screen any open session opens the same panel, whose **Book now** goes to
+  `/manager/bookings/new?room=&date=&time=` and the form opens on that session (`WalkInForm`'s
+  `preset`, which starts a fresh booking rather than restoring a saved draft; the date guard still
+  applies). Laptop staff reported they could only book from the phone grid (2026-12).
   The List tab on a phone (`PhoneList`, `.cal-plist`) shares that location choice: sessions grouped
   under pinned start-time headers, one tappable row each (badge, room, who's booked, status tag,
   count), All · Booked · Open to book, and on today the sessions already started fold behind
@@ -464,7 +475,9 @@ venue's database — rooms, prices, taxes, hours, copy, deposit and the corporat
 ## Design rules
 
 - White background, sharp corners (no border-radius anywhere), light sky blue accent
-  (`--accent: #87cefa`), Source Sans 3 typeface. Tokens live in `app/globals.css`.
+  (`--accent: #87cefa`, replaced by each venue's brand colour from Settings → Booking site), Manrope
+  typeface on the customer site and the portal (`/login`, `/signup`, invoices and receipts still use the
+  root layout's Source Sans 3). Tokens live in `app/globals.css`.
 - The customer site (`.site-theme`) uses Manrope (`--font-manrope`, `app/layout.tsx`), solid grey fills
   (#f3f4f6 / #f7f8fa) instead of outlines and near-black ink #111827; since the B1 redesign the portal uses it too.
   The booking page (`components/BrowsePage.tsx`, `.bk-*` in globals.css, design "C · Sharp",
