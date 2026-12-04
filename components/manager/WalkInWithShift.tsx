@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "@/components/IntentLink";
-import WalkInForm from "@/components/manager/WalkInForm";
+import WalkInForm, { type WalkInPreset } from "@/components/manager/WalkInForm";
 import { formatDuration } from "@/lib/staff-types";
 
 export type ShiftPerson = {
@@ -20,7 +20,9 @@ export default function WalkInWithShift({
   people,
   corporateFeeCents,
   minChargedGuests,
+  preset,
 }: {
+  preset?: WalkInPreset | null;
   people: ShiftPerson[];
   corporateFeeCents: number;
   minChargedGuests: number;
@@ -84,7 +86,12 @@ export default function WalkInWithShift({
         )}
       </div>
 
-      <WalkInForm onRoomChange={setRoomId} corporateFeeCents={corporateFeeCents} minChargedGuests={minChargedGuests} />
+      <WalkInForm
+        onRoomChange={setRoomId}
+        corporateFeeCents={corporateFeeCents}
+        minChargedGuests={minChargedGuests}
+        preset={preset}
+      />
     </>
   );
 }

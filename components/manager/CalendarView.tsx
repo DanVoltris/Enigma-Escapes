@@ -86,7 +86,7 @@ export default function CalendarView({
       {view === "calendar" ? (
         <>
           <p className="mgr-page-sub cal-desktop-only">
-            Who&apos;s booked into each session. Click a session with guests to see its bookings.
+            Who&apos;s booked into each session. Click a session to see its bookings or book it.
           </p>
           <PhoneGrid
             experiences={experiences}
@@ -211,6 +211,17 @@ export default function CalendarView({
                               <span className="cell-time">{formatTime(time)}</span>
                               {who && <span className="cell-who">{who}</span>}
                               <span className="cell-count">{label}</span>
+                            </button>
+                          ) : !isBlocked && !offSchedule ? (
+                            // An open session opens the same panel, with Book
+                            // now — as a tap on the phone grid always has.
+                            <button
+                              type="button"
+                              className={`cell${cls} open`}
+                              onClick={() => setSelectedKey(key)}
+                              title={`${e.name} at ${formatTime(time)}: open — click to book`}
+                            >
+                              {label}
                             </button>
                           ) : (
                             <span className={`cell${cls}`} title={title}>
@@ -650,7 +661,7 @@ function ListView({
 
   return (
     <>
-      <p className="mgr-page-sub">Every session for the day, in order. Click one with guests to see its bookings.</p>
+      <p className="mgr-page-sub">Every session for the day, in order. Click one to see its bookings or book it.</p>
       {rows.length === 0 ? (
         <p className="mgr-empty">No sessions scheduled for this date.</p>
       ) : (
@@ -680,11 +691,14 @@ function ListView({
                 else status = { label: "Available", cls: "" };
 
                 const hasGuests = r.count > 0;
+                // Sessions with guests open their bookings; open ones open the
+                // same panel to book them.
+                const canOpen = hasGuests || (!isBlocked && !passed && !full);
                 return (
                   <tr
                     key={r.key}
-                    onClick={hasGuests ? () => onSelect(r.key) : undefined}
-                    style={{ ...(passed ? { opacity: 0.6 } : null), ...(hasGuests ? { cursor: "pointer" } : null) }}
+                    onClick={canOpen ? () => onSelect(r.key) : undefined}
+                    style={{ ...(passed ? { opacity: 0.6 } : null), ...(canOpen ? { cursor: "pointer" } : null) }}
                   >
                     <td style={{ whiteSpace: "nowrap" }}>{formatTime(r.time)}</td>
                     <td>
@@ -710,7 +724,7 @@ function ListView({
                       </span>
                     </td>
                     <td>
-                      {hasGuests && (
+                      {canOpen && (
                         <button
                           type="button"
                           className="mgr-linklike"
@@ -719,7 +733,7 @@ function ListView({
                             onSelect(r.key);
                           }}
                         >
-                          View bookings
+                          {hasGuests ? "View bookings" : "Book"}
                         </button>
                       )}
                     </td>
@@ -819,7 +833,10 @@ function SessionPanel({
           )}
 
           {exp && count < exp.capacity && (
-            <Link href="/manager/bookings/new" className="btn mgr-drawer-book">
+            <Link
+              href={`/manager/bookings/new?room=${encodeURIComponent(roomId)}&date=${date}&time=${encodeURIComponent(time)}`}
+              className="btn mgr-drawer-book"
+            >
               Book now
             </Link>
           )}
