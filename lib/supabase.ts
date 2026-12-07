@@ -73,19 +73,34 @@ export async function rest(path: string, init?: RequestInit): Promise<Response> 
   if (!tenantId) {
     throw new Error("No business for this request: the address is not a venue's, and nobody is signed in.");
   }
-  const load = () =>
+  const send = (fresh: boolean) =>
     fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
       ...init,
       headers: {
         // Signed per call, not once: a cached read may run long after this
         // request, and the token only lives a minute.
         apikey: tenant.apikey,
-        Authorization: `Bearer ${tenantToken(tenant, tenantId)}`,
+        Authorization: `Bearer ${tenantToken(tenant, tenantId, undefined, fresh)}`,
         "Content-Type": "application/json",
         ...init?.headers,
       },
       cache: "no-store",
     });
+  // About ten calls a day on Enigma were refused with PGRST303 ("JWT claims
+  // validation failed") — a token the database judged out of date, each one a
+  // page or a sweep that failed once and worked on the next try (found
+  // 2026-12-07). Sign a new one and try once more; the body is always a
+  // string, so it can be sent again.
+  const load = async () => {
+    const res = await send(false);
+    if (res.status !== 401) return res;
+    const code = await res
+      .clone()
+      .json()
+      .then((j: { code?: string }) => j?.code)
+      .catch(() => undefined);
+    return code === "PGRST303" ? send(true) : res;
+  };
 
   // Rarely-changing reads are remembered per business, and writes clear them
   // (lib/db-cache.ts). Pinned deployments only — see there for why.
@@ -131,11 +146,15 @@ const PAGE_SIZE = 1000;
 const MAX_PAGES = 200;
 const BATCH = 8;
 
-export async function restAllPages<T>(path: string, doing: string): Promise<T[] | null> {
+//
+// `batch` lowers the parallelism for a path whose every page re-runs a whole
+// query (a database function): eight copies at once is eight times the work
+// for an answer that usually fits on the first page.
+export async function restAllPages<T>(path: string, doing: string, batch = BATCH): Promise<T[] | null> {
   const rows: T[] = [];
-  for (let first = 0; first < MAX_PAGES; first += BATCH) {
+  for (let first = 0; first < MAX_PAGES; first += batch) {
     const pages = await Promise.all(
-      Array.from({ length: BATCH }, (_, i) => first + i).map(async (page) => {
+      Array.from({ length: batch }, (_, i) => first + i).map(async (page) => {
         const res = await rest(`${path}&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`);
         if (res.status === 404) return null; // table not created yet
         if (!res.ok) throw await restError(res, doing);
