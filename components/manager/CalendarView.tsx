@@ -490,9 +490,13 @@ function PhoneList({
               </h3>
               {items.map((x) => {
                 const full = x.count >= x.exp.capacity;
+                // A private room is taken by its first booking, however many
+                // came: "Booked", not "Filling" (it can't take another).
                 const status = x.isBlocked
                   ? { label: "Blocked", cls: "blocked" }
-                  : full
+                  : x.exp.isPrivate && x.count > 0
+                    ? { label: "Booked", cls: "full" }
+                    : full
                     ? { label: "Full", cls: "full" }
                     : x.count > 0
                       ? { label: "Filling", cls: "some" }
@@ -656,6 +660,7 @@ function ListView({
         name: e.name,
         location: e.location,
         capacity: e.capacity,
+        isPrivate: e.isPrivate,
         badgeBg: e.badgeBg,
         badgeFg: e.badgeFg,
         icon: e.icon,
@@ -685,14 +690,14 @@ function ListView({
             <tbody>
               {rows.map((r) => {
                 const passed = isToday && minutesOf(r.time) <= nowMinutes;
-                const full = r.count >= r.capacity;
+                const full = r.count >= r.capacity || (r.isPrivate && r.count > 0);
                 const isBlocked = blocked.has(r.key);
                 let status: { label: string; cls: string };
                 // Blocked is the headline: it's the reason the slot can't be
                 // sold, which matters more than how full it happens to be.
                 if (isBlocked) status = { label: "Blocked off", cls: "blocked" };
                 else if (passed) status = { label: "Passed", cls: "muted" };
-                else if (full) status = { label: "Full", cls: "on" };
+                else if (full) status = { label: r.isPrivate ? "Booked" : "Full", cls: "on" };
                 else if (r.count > 0) status = { label: "Filling up", cls: "" };
                 else status = { label: "Available", cls: "" };
 
