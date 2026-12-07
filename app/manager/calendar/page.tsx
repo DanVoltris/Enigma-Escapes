@@ -99,6 +99,7 @@ export default async function ManagerCalendar({
     name: e.name,
     location: e.location,
     capacity: e.capacity,
+    isPrivate: e.isPrivate,
     badgeBg: badge(e.id, e.name, e.location).bg,
     badgeFg: badge(e.id, e.name, e.location).fg,
     label: badge(e.id, e.name, e.location).label,

@@ -93,7 +93,10 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   `PromoScope`.
 - Availability is served by `GET /api/availability?date=YYYY-MM-DD` from real bookings only
   (the old fake "seeded" availability was removed when the portal arrived — new slots start
-  fully open).
+  fully open). "Bookings on a date" is `items @> [{"date":…}]`, answered by a GIN index
+  (`bookings_items_path_idx`, migration 0026), and `bookings_in_window` asks it once per day of
+  the window. Before it every such read scanned all of Enigma's 31k bookings (0.6–1 s, some
+  hitting the 8 s timeout, availability included). Keep new date lookups in that shape.
 - Bookings are created via `POST /api/bookings`, which revalidates availability, the promo
   code, and all prices server-side (client totals are never trusted). Minimum party size is 3
   (`MIN_PARTY_SIZE`).
@@ -232,7 +235,10 @@ Vercel doesn't set it, so production keeps using Supabase. Remove the line to sw
   On every screen any open session opens the same panel, whose **Book now** goes to
   `/manager/bookings/new?room=&date=&time=` and the form opens on that session (`WalkInForm`'s
   `preset`, which starts a fresh booking rather than restoring a saved draft; the date guard still
-  applies). Laptop staff reported they could only book from the phone grid (2026-12).
+  applies). Laptop staff reported they could only book from the phone grid (2026-12). Book now shows only
+  where the desk can book (`hasRoom`: a private room is taken by its first booking; not blocked) — it once
+  showed on booked private sessions and the form quietly moved to another time. The form drops the query
+  string once applied, so a reload restores what was typed, and says so if the session was taken meanwhile.
   The List tab on a phone (`PhoneList`, `.cal-plist`) shares that location choice: sessions grouped
   under pinned start-time headers, one tappable row each (badge, room, who's booked, status tag,
   count), All · Booked · Open to book, and on today the sessions already started fold behind

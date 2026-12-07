@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { minutesOfTime, type BusySession } from "./capacity";
 import { todayISO } from "./format";
 import { refundPayment } from "./stripe";
-import { rest, restAllPages, restError } from "./supabase";
+import { rest, restAllPages, restError, useLocalData } from "./supabase";
 import { getVoucher, spendVoucher, voucherProblem } from "./vouchers";
 import type { ActivityEntry, Booking, BookingNote, BookingSource, Promo, StaffNote } from "./types";
 
@@ -511,10 +511,15 @@ export async function listBookingsInWindow(
   try {
     rows = await restAllPages<BookingRow>(
       `rpc/bookings_in_window?p_from=${fromISO}&p_to=${toISO}&order=created_at.desc,id.desc`,
-      "Loading bookings for the window"
+      "Loading bookings for the window",
+      2 // each page re-runs the function (migrations/0026)
     );
-  } catch {
-    return null; // local-data mode has no rpc endpoint
+  } catch (err) {
+    // Local-data mode has no rpc endpoint. On a real database, an error is
+    // an error: falling back to every booking there turned one slow query
+    // into a slower one (2026-12-07).
+    if (useLocalData()) return null;
+    throw err;
   }
   if (rows === null) return null; // function not installed yet
   const all = rows.map(toBooking);

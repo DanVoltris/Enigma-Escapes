@@ -30,12 +30,17 @@ type Experience = {
   name: string;
   location: string;
   capacity: number;
+  isPrivate: boolean; // one booking takes the whole session
   badgeBg: string;
   badgeFg: string;
   icon?: string | null;
   label?: string;
   times: string[]; // start times offered on the viewed date
 };
+
+// Whether a session can still take a booking: a private room is taken by its
+// first booking, whatever the head count (lib/capacity.ts remainingSpots).
+const hasRoom = (e: Experience, count: number) => (e.isPrivate ? count === 0 : count < e.capacity);
 
 type Props = {
   view: "calendar" | "list";
@@ -292,6 +297,7 @@ export default function CalendarView({
           experiences={experiences}
           bookings={sessionsByKey[selectedKey] ?? []}
           count={countOf(selectedKey)}
+          isBlocked={blocked.has(selectedKey)}
           onClose={() => setSelectedKey(null)}
         />
       )}
@@ -416,7 +422,7 @@ function PhoneList({
   const guests = sessions.reduce((sum, x) => sum + x.count, 0);
 
   const matching = sessions.filter((x) =>
-    filter === "booked" ? x.count > 0 : filter === "open" ? !x.isBlocked && !x.past && x.count < x.exp.capacity : true
+    filter === "booked" ? x.count > 0 : filter === "open" ? !x.isBlocked && !x.past && hasRoom(x.exp, x.count) : true
   );
   const earlier = matching.filter((x) => x.past);
   const shown = showEarlier ? matching : matching.filter((x) => !x.past);
@@ -754,6 +760,7 @@ function SessionPanel({
   experiences,
   bookings,
   count,
+  isBlocked,
   onClose,
 }: {
   selectedKey: string;
@@ -761,6 +768,7 @@ function SessionPanel({
   experiences: Experience[];
   bookings: SessionBooking[];
   count: number;
+  isBlocked: boolean;
   onClose: () => void;
 }) {
   const [roomId, time] = selectedKey.split("|");
@@ -832,7 +840,10 @@ function SessionPanel({
             ))
           )}
 
-          {exp && count < exp.capacity && (
+          {/* Only where the desk can actually book: a private room with any
+              booking is taken (hasRoom), and a blocked session is
+              closed. Offering it anyway sent the form to another time. */}
+          {exp && !isBlocked && hasRoom(exp, count) && (
             <Link
               href={`/manager/bookings/new?room=${encodeURIComponent(roomId)}&date=${date}&time=${encodeURIComponent(time)}`}
               className="btn mgr-drawer-book"

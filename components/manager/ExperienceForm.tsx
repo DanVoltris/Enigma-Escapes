@@ -167,7 +167,10 @@ export default function ExperienceForm({
         windows: scheduleMode === "window" ? weekToWindows(week) : {},
         badgeBg: COLOR_PRESETS[colorIdx].bg,
         badgeFg: COLOR_PRESETS[colorIdx].fg,
-        imageUrl: posterMode === "image" ? imageUrl : null,
+        // Colour is the one choice that means "no picture". An icon is drawn
+        // ahead of any image, so Icon keeps an uploaded one rather than
+        // deleting it on an unrelated save (a price change).
+        imageUrl: posterMode === "colour" ? null : imageUrl,
         // Sent only when there is one to save or clear, so a venue without
         // migration 0024 can still save rooms.
         ...(posterMode === "icon" || initial?.icon ? { icon: posterMode === "icon" ? icon || null : null } : {}),

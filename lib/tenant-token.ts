@@ -95,10 +95,17 @@ export function signLookupToken(auth: TenantAuth, nowSeconds = Math.floor(Date.n
 // page makes a few dozen database calls and there's no reason to sign each.
 const cache = new Map<string, { token: string; exp: number }>();
 
-export function tenantToken(auth: TenantAuth, tenantId: string, nowSeconds = Math.floor(Date.now() / 1000)): string {
+// `fresh` skips the cache: for the one retry after the database refused a
+// token as no longer valid (lib/supabase.ts).
+export function tenantToken(
+  auth: TenantAuth,
+  tenantId: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+  fresh = false
+): string {
   const key = `${tenantId}|${auth.kid ?? ""}|${auth.secret}`;
   const hit = cache.get(key);
-  if (hit && hit.exp - nowSeconds > REFRESH_BEFORE_SECONDS) return hit.token;
+  if (!fresh && hit && hit.exp - nowSeconds > REFRESH_BEFORE_SECONDS) return hit.token;
   const token = signTenantToken(auth, tenantId, nowSeconds);
   cache.set(key, { token, exp: nowSeconds + TOKEN_TTL_SECONDS });
   return token;
