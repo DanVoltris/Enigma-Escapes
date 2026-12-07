@@ -264,17 +264,32 @@ export default function BrowsePage({
     router.push("/checkout");
   }
 
+  // Laptop width, where the strip shows all fourteen days (.bk-strip in
+  // globals.css, from 1024px). Starts false so the server and the first
+  // render agree.
+  const [wideStrip, setWideStrip] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setWideStrip(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   const pickDate = (d: string) => {
     setDate(d);
     setExpandedKey(null);
     setSheet(null);
   };
 
-  // Seven days from today while the chosen day is in the first week, so today
-  // stays in view; otherwise the chosen day sits third. Never past the window.
+  // The strip starts on today while the chosen day is among the days on show
+  // (seven on a phone, fourteen on a laptop), so today stays in view and a
+  // tile never slides out from under the click; past them the chosen day sits
+  // third. Never past the window.
+  const span = wideStrip ? 14 : 7;
   const stripStart = (() => {
-    let start = date <= addDaysISO(today, 6) ? today : addDaysISO(date, -2);
-    if (addDaysISO(start, 6) > lastBookable) start = addDaysISO(lastBookable, -6);
+    let start = date <= addDaysISO(today, span - 1) ? today : addDaysISO(date, -2);
+    if (addDaysISO(start, span - 1) > lastBookable) start = addDaysISO(lastBookable, -(span - 1));
     return start < today ? today : start;
   })();
   // Fourteen days from there: a phone shows the first seven, a laptop all of

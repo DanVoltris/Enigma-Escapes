@@ -192,6 +192,8 @@ export default function WalkInForm({
   const [codeError, setCodeError] = useState<string | null>(null);
   const [checkingCode, setCheckingCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [presetNote, setPresetNote] = useState<string | null>(null);
+  const presetPending = useRef<WalkInPreset | null>(null);
   const [saving, setSaving] = useState(false);
   const [rolledOver, setRolledOver] = useState(false);
   // A booking for today asks once before it's made — a future date that had
@@ -312,6 +314,11 @@ export default function WalkInForm({
       clearDraft();
       setSessions([{ key: 1, roomId: preset.roomId, date: preset.date, time: preset.time, quantity: 2 }]);
       pickedDates.current = { 1: preset.date };
+      presetPending.current = preset;
+      // Once only: drop ?room=&date=&time= from the address, so a reload (an
+      // iPad waking a sleeping tab) brings back what was typed since rather
+      // than starting this session's booking over.
+      window.history.replaceState(null, "", window.location.pathname);
       setDraftReady(true);
       return;
     }
@@ -385,6 +392,26 @@ export default function WalkInForm({
       current = false;
     };
   }, [dates, expByDate]);
+
+  // The Calendar only offers Book now on an open session, but it can be taken
+  // between the click and the form loading. The row below then moves to the
+  // room's first free time, and that must not happen quietly — the desk would
+  // save a walk-in at a time nobody asked for.
+  useEffect(() => {
+    const p = presetPending.current;
+    const list = p && expByDate[p.date];
+    if (!p || !list) return;
+    presetPending.current = null;
+    const room = list.find((e) => e.id === p.roomId);
+    if (!room) return;
+    const why = !room.times.includes(p.time) ? "isn't one of its times that day" : room.unavailable?.[p.time];
+    if (why) {
+      const phrase = why === "booked" ? "is already booked" : why.startsWith("isn't") ? why : `is ${why}`;
+      setPresetNote(
+        `${room.name} at ${formatTime(p.time)} ${phrase}, so the form has moved to another time — check it before saving.`
+      );
+    }
+  }, [expByDate]);
 
   const roomsFor = (d: string): Exp[] => expByDate[d] ?? [];
   const expFor = (x: Session): Exp | undefined => roomsFor(x.date).find((e) => e.id === x.roomId);
@@ -653,6 +680,7 @@ export default function WalkInForm({
 
   return (
     <form className="form-card mgr-form walkin-form-top" onSubmit={submit} noValidate>
+      {presetNote && <div className="error-banner">{presetNote}</div>}
       {error && <div className="error-banner">{error}</div>}
       {restored && (
         <div className="walkin-restored">
